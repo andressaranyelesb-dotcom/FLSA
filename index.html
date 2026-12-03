@@ -190,13 +190,8 @@ footer ul{margin:4px 0 0;padding-left:18px}
       <p>Do Objetivo estratégico ao item operacional. Passe o cursor numa etapa para ver a política. Clique num card para ver onde ele está em cada nível.</p>
     </div>
     <div class="controls">
-      <div class="seg" role="group" aria-label="Fluxo do nível Problema"><button type="button" id="prpad" aria-pressed="true">Problema: Kanban padrão (8 colunas)</button><button type="button" id="prcre" aria-pressed="false">Fluxo Crediamigo (16 etapas)</button></div>
-      <div class="seg" role="group" aria-label="Fluxo do nível Solução"><button type="button" id="sopad" aria-pressed="true">Solução: Kanban padrão</button><button type="button" id="socre" aria-pressed="false">Fluxo Crediamigo</button></div>
+      <span class="chk" style="gap:8px">Problema e Solução <span class="seg" role="group" aria-label="Versão dos níveis Problema e Solução"><button type="button" id="prpad" aria-pressed="true">Org única</button><button type="button" id="prcre" aria-pressed="false">Crediamigo</button></span></span>
       <label class="chk">Tipo de item <select id="tipo" aria-label="Filtrar fluxo operacional por tipo de item"><option value="">Todos</option><option>História de Usuário</option><option>Item Técnico</option><option>Atendimento Expresso</option><option>Incidente</option><option>Kaizen</option></select></label>
-      <div class="seg" role="group" aria-label="Fluxo do nível Operacional">
-        <button type="button" id="opfig" aria-pressed="true">Operacional: fluxo por política</button>
-        <button type="button" id="opot" aria-pressed="false">Trabalho Organizacional</button>
-      </div>
       <button type="button" class="btn" id="reset">Restaurar exemplo</button>
     </div>
   </header>
@@ -225,8 +220,8 @@ footer ul{margin:4px 0 0;padding-left:18px}
       <li>Os nomes das etapas de Problema e de Solução seguem o texto de política; a figura oficial usa rótulos resumidos (por exemplo, Pool de Ideias corresponde a Ideia).</li>
       <li>Os vínculos entre níveis são: Iniciativa em andamento desdobra Problemas; Concepção da Solução gera Hipóteses de Solução; Refinamento quebra a Feature em itens operacionais. O retorno é o inverso: itens concluídos consolidam a Solução, a Solução concluída alimenta a Validação do Problema e o Problema concluído consolida a Iniciativa.</li>
       <li>Estratégico: as etapas são as colunas do board, agrupadas pelo status da Iniciativa no Work Item, com o racional enviado. Objetivo, entrada e saída por etapa não foram fornecidos. O status de Em Análise chegou truncado ("MAKE OR BUY ("). Os vínculos com Problemas partem de Em Andamento 25, onde a execução começa; essa escolha é minha.</li>
-      <li>Problema: o padrão são as 8 colunas do Kanban, com as faixas de status da Solicitação do mapeamento recebido (o asterisco veio da figura, sem explicação). O fluxo Crediamigo de 16 etapas fica na alternância ao lado; nele o status só está mapeado para Ideia, Entendimento e Concluído. O status da Solicitação da Solução não foi fornecido. Os vínculos com Solução partem de Em Exploração no Kanban padrão e de Concepção da solução no fluxo Crediamigo.</li>
-      <li>Solução: o padrão são as colunas enviadas, agrupadas em Ideia, Prototipação, Viabilidade Técnica, Refinamento, Em Andamento e Validação da Solução. Para Aguardando e Em Validação de Negócio não foi fornecida política. O indicador 0/5 que acompanha cada coluna não foi explicado e não foi incluído. A versão Crediamigo mantém o fluxo da política enviada anteriormente e reaproveita os mesmos cabeçalhos de faixa (inferência minha, para manter o layout igual).</li>
+      <li>Problema: a Org única tem as 8 colunas do Kanban, com as faixas de status da Solicitação do mapeamento recebido (o asterisco veio da figura, sem explicação). O fluxo Crediamigo de 16 etapas fica na alternância ao lado; nele o status só está mapeado para Ideia, Entendimento e Concluído. O status da Solicitação da Solução não foi fornecido. Os vínculos com Solução partem de Em Exploração no Kanban padrão e de Concepção da solução no fluxo Crediamigo.</li>
+      <li>Solução: a Org única usa as colunas enviadas, agrupadas em Ideia, Prototipação, Viabilidade Técnica, Refinamento, Em Andamento e Validação da Solução. Para Aguardando e Em Validação de Negócio não foi fornecida política. O indicador 0/5 que acompanha cada coluna não foi explicado e não foi incluído. A versão Crediamigo (alternada pelo mesmo botão dos dois níveis) mantém o fluxo da política enviada anteriormente e reaproveita os mesmos cabeçalhos de faixa (inferência minha, para manter o layout igual).</li>
       <li>Operacional: o fluxo segue a política enviada, em 16 etapas agrupadas em Upstream, Abastecimento, Downstream, Homologação do negócio, Segurança, Produção e Terminais. Correspondência com a figura: Priorizado = Abastecimento, Em Code Review = Revisão de código, Em teste = Execução de testes, Publicar em HML = Deploy em homologação, Aceite PO = Homologação, Publicar em produção = Deploy em produção.</li>
     </ul>
   </footer>
@@ -344,7 +339,7 @@ prob:{key:'prob',name:'Tático',sub:'Hipóteses de Problema',
   ],
   exit:{id:'descart',name:'Descartado',states:[st(`Descartado`,`Registrar o encerramento da investigação sem continuidade.`,`Decisão de descarte registrada.`,`Não há saída prevista no fluxo.`,null,null,`Saída possível a qualquer momento, não uma etapa obrigatória.`)]},
   flowNote:`Fluxo de acompanhamento do board de gestão do Crediamigo: 16 etapas. As políticas orientam a adaptação pela squad e não são regras automáticas. Descartado é uma saída possível a qualquer momento.`,
-  padNote:`Colunas do Kanban padrão. Aguardando Priorização, Priorizado, Aguardando Exploração, Em Exploração e Aprendizado permanecem no processo para os demais quadros e não compõem o fluxo do board de gestão do Crediamigo.`
+  padNote:`Org única. Aguardando Priorização, Priorizado, Aguardando Exploração, Em Exploração e Aprendizado permanecem no processo para os demais quadros e não compõem o fluxo do board de gestão do Crediamigo.`
 },
 sol:{key:'sol',name:'Tático',sub:'Hipóteses de Solução',
   defs:[
@@ -482,7 +477,7 @@ function render(){
     const shade=ui.sel&&here.length===1?here[0]:null;
     const si=shade?phs.findIndex(p=>p.id===shade.phase):-1;
     const showExit=ex;
-    const hint = lk==='op'?(ui.op==='pol'?'Política por tipo de item. Use o filtro para ver só as etapas que se aplicam.':'Política de Trabalho Organizacional.'):lk==='est'?'Colunas do board e status da Iniciativa no Work Item.':lk==='sol'?(ui.sol==='pad'?'Colunas do Kanban padrão. Para Validação de Negócio a política não foi fornecida.':'Fluxo Crediamigo (política enviada).'):(lk==='prob'?(ui.prob==='pad'?'Colunas do Kanban e status da Solicitação.':'Fluxo do board de gestão do Crediamigo. O status da Solicitação está mapeado só para parte das etapas.'):'');
+    const hint = lk==='op'?(ui.op==='pol'?'Política por tipo de item. Use o filtro para ver só as etapas que se aplicam.':'Política de Trabalho Organizacional.'):lk==='est'?'Colunas do board e status da Iniciativa no Work Item.':lk==='sol'?(ui.sol==='pad'?'Org única. Para Validação de Negócio a política não foi fornecida.':'Crediamigo (política enviada).'):(lk==='prob'?(ui.prob==='pad'?'Org única: colunas do Kanban e status da Solicitação.':'Fluxo do board de gestão do Crediamigo. O status da Solicitação está mapeado só para parte das etapas.'):'');
     h+=`<section class="lane" data-lane="${lk}"><div class="lane-head"><button type="button" class="lane-chip" data-lanehead="${lk}" style="--c:var(--${lk})"><i></i>${esc(L.name)} <small>${esc(L.sub)}</small></button><span class="lane-hint">${esc(hint)}</span></div><div class="track">`;
     const hasLbl=phs.some(p=>p.grp);let curGrp=null;
     phs.forEach((p,i)=>{
@@ -684,25 +679,16 @@ $('journey').addEventListener('click',e=>{
   if(e.target.id==='next')move(1);
   if(e.target.id==='back')move(-1);
 });
-function setMode(lane,m){
-  if(ui[lane]===m)return;
-  cards.filter(c=>c.lane===lane&&c.alt).forEach(c=>{const a=c.alt;c.alt={phase:c.phase,sub:c.sub};c.phase=a.phase;c.sub=a.sub;});
-  ui[lane]=m;const k=lane==='prob'?'pr':'so';
-  $(k+'pad').setAttribute('aria-pressed',m==='pad');$(k+'cre').setAttribute('aria-pressed',m==='cre');
-  if(ui.pin&&ui.pin.k==='stage'&&ui.pin.lane===lane&&!findPhase(lane,ui.pin.id))ui.pin=null;
+function setVer(m){
+  if(ui.prob===m&&ui.sol===m)return;
+  cards.filter(c=>(c.lane==='prob'||c.lane==='sol')&&c.alt).forEach(c=>{const a=c.alt;c.alt={phase:c.phase,sub:c.sub};c.phase=a.phase;c.sub=a.sub;});
+  ui.prob=m;ui.sol=m;
+  $('prpad').setAttribute('aria-pressed',m==='pad');$('prcre').setAttribute('aria-pressed',m==='cre');
+  if(ui.pin&&ui.pin.k==='stage'&&!findPhase(ui.pin.lane,ui.pin.id))ui.pin=null;
   render();}
-$('prpad').addEventListener('click',()=>setMode('prob','pad'));
-$('prcre').addEventListener('click',()=>setMode('prob','cre'));
-$('sopad').addEventListener('click',()=>setMode('sol','pad'));
-$('socre').addEventListener('click',()=>setMode('sol','cre'));
-function setOp(m){ui.op=m;$('opfig').setAttribute('aria-pressed',m==='pol');$('opot').setAttribute('aria-pressed',m==='ot');
-  if(ui.sel){const c=cardById(ui.sel);if(c&&!visible(c))ui.sel=c.parent;}
-  if(ui.pin&&ui.pin.k==='stage'&&ui.pin.lane==='op'&&!findPhase('op',ui.pin.id))ui.pin=null;
-  render();}
-$('tipo').addEventListener('change',e=>{ui.tipo=e.target.value;render();});
-$('opfig').addEventListener('click',()=>setOp('pol'));
-$('opot').addEventListener('click',()=>setOp('ot'));
-$('reset').addEventListener('click',()=>{cards=JSON.parse(JSON.stringify(CARDS0));ui.prob='pad';ui.sol='pad';['prpad','sopad'].forEach(i=>$(i).setAttribute('aria-pressed',true));['prcre','socre'].forEach(i=>$(i).setAttribute('aria-pressed',false));ui.sel='HU-01';ui.pin=null;render();});
+$('prpad').addEventListener('click',()=>setVer('pad'));
+$('prcre').addEventListener('click',()=>setVer('cre'));
+$('reset').addEventListener('click',()=>{cards=JSON.parse(JSON.stringify(CARDS0));ui.prob='pad';ui.sol='pad';$('prpad').setAttribute('aria-pressed',true);$('prcre').setAttribute('aria-pressed',false);ui.sel='HU-01';ui.pin=null;render();});
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(drawLinks,80);});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawLinks);
 render();
