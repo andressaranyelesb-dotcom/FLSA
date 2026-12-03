@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fluxo por nível de trabalho</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Layout: quatro faixas empilhadas (Estratégico > Problema > Solução > Operacional) com conectores entre elas; painel lateral para política e jornada do card. */
+:root{
+  --bg:#f5f3f1; --surface:#ffffff; --ink:#1e1a20; --muted:#686069; --line:#e2dcd8; --soft:#efebe8;
+  --s-new:#2f6fc4; --s-wait:#a8700a; --s-run:#6d4fc2; --s-done:#2a8250;
+  --est:#a31a3d; --prob:#b04a06; --sol:#6d3fc0; --op:#0e6ba8; --on:#ffffff; --focus:#1e1a20;
+  --font:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#16131a; --surface:#221e27; --ink:#f2eef4; --muted:#a8a0ab; --line:#393140; --soft:#2b2531;
+    --s-new:#6aa5f0; --s-wait:#e7b04c; --s-run:#b49cf5; --s-done:#5fcb8e;
+    --est:#e8628a; --prob:#f29445; --sol:#ab8df2; --op:#4eaee6; --on:#14101a; --focus:#f2eef4;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16131a; --surface:#221e27; --ink:#f2eef4; --muted:#a8a0ab; --line:#393140; --soft:#2b2531;
+  --s-new:#6aa5f0; --s-wait:#e7b04c; --s-run:#b49cf5; --s-done:#5fcb8e;
+  --est:#e8628a; --prob:#f29445; --sol:#ab8df2; --op:#4eaee6; --on:#14101a; --focus:#f2eef4;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--font);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:1760px;margin:0 auto;padding:20px 16px 40px}
+header.top{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-end;justify-content:space-between;margin-bottom:14px}
+h1{font-size:24px;line-height:1.15;margin:0 0 4px;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+header.top p{margin:0;color:var(--muted);max-width:62ch}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:transparent;padding:6px 11px;font-size:12.5px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);font-weight:600}
+.chk{display:flex;gap:7px;align-items:center;font-size:12.5px}
+.chk select{font:inherit;font-size:12.5px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+.chk input{width:15px;height:15px;accent-color:var(--prob)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted);margin:0 0 12px;align-items:center}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:22px;height:12px;border-radius:2px;display:inline-block}
+.sw.done{background:color-mix(in srgb,var(--sol) 28%,var(--surface))}
+.sw.cur{background:var(--sol)}
+.sw.fut{background:var(--soft);border:1px solid var(--line)}
+.ln{width:26px;height:0;border-top:2px solid var(--muted);display:inline-block}
+.ln.d{border-top-style:dashed}
+.notice{font-size:12.5px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--prob);border-radius:6px;padding:8px 12px;margin:0 0 14px;color:var(--muted)}
+.notice b{color:var(--ink)}
+.layout{display:flex;flex-direction:column;gap:14px}
+.boardbox{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow-x:auto;padding:18px 16px 22px}
+.board{position:relative;width:max-content;min-width:100%}
+.board svg.links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;overflow:visible}
+.lane{position:relative;z-index:1;margin-bottom:58px}
+.lane:last-child{margin-bottom:0}
+.lane-head{display:flex;align-items:center;gap:10px;margin:0 0 8px;flex-wrap:wrap}
+.lane-chip{--c:var(--est);display:inline-flex;align-items:center;gap:8px;border:1px solid color-mix(in srgb,var(--c) 45%,var(--surface));background:color-mix(in srgb,var(--c) 12%,var(--surface));color:var(--ink);border-radius:8px;padding:5px 11px 5px 9px;font-weight:700;font-size:15px}
+.lane-chip i{width:10px;height:10px;border-radius:50%;background:var(--c);display:inline-block}
+.lane-chip small{font-weight:500;color:var(--muted);font-size:12px}
+.lane-hint{font-size:12px;color:var(--muted)}
+.track{display:flex;align-items:flex-start}
+.col{display:flex;flex-direction:column;width:118px;flex:none;margin-left:-8px}
+.col.first{margin-left:0}
+.chev{filter:drop-shadow(0 1px 0 var(--line))}
+.stage{--c:var(--est);display:block;width:100%;height:72px;border:0;padding:4px 18px 4px 21px;text-align:center;line-height:1.2;font-size:11.5px;font-weight:600;
+  background:var(--soft);color:var(--ink);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%,14px 50%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:background .15s}
+.col.first .stage{clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%);padding-left:12px}
+.stage:hover{background:color-mix(in srgb,var(--c) 18%,var(--soft))}
+.chev:has(.stage:focus-visible){filter:drop-shadow(2px 0 0 var(--focus)) drop-shadow(-2px 0 0 var(--focus)) drop-shadow(0 2px 0 var(--focus)) drop-shadow(0 -2px 0 var(--focus))}
+.stage:focus-visible{outline:none}
+.stage.done{background:color-mix(in srgb,var(--c) 26%,var(--surface))}
+.stage.cur{background:var(--c);color:var(--on)}
+.stage.pinned{background:color-mix(in srgb,var(--c) 34%,var(--surface))}
+.stage.cur.pinned{background:var(--c)}
+.stage .tag{display:block;font-size:9.5px;font-weight:500;opacity:.8;letter-spacing:.01em}
+.stage .nm{display:block}
+.pips{display:flex;gap:4px;align-items:center}
+.pips b{width:8px;height:8px;border-radius:50%;border:1.5px solid currentColor;opacity:.55;display:inline-block}
+.pips b.on{background:currentColor;opacity:1}
+.stage.opt{background-image:repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--c) 14%,transparent) 5px 7px)}
+.stage.ext .nm{font-style:italic}
+.grp{display:flex;flex-direction:column}
+.gtrack{display:flex}
+.glabel{font-size:10px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--muted);border-bottom:2px solid var(--c);margin:0 10px 6px 0;padding-bottom:2px;line-height:1.15;height:36px;overflow:hidden;display:flex;align-items:flex-end;width:0;min-width:calc(100% - 10px)}
+.stage.na{opacity:.3}
+.glabel{padding:3px 6px 2px;border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--c) 14%,transparent)}
+.glabel.unm{background:transparent;border-bottom-style:dashed;font-style:italic;font-weight:500}
+.exit.lbl{margin-top:42px}
+.glabel.empty{visibility:hidden}
+.cards{display:flex;flex-wrap:wrap;gap:4px;padding:6px 0 0 14px;min-height:30px}
+.col.first .cards{padding-left:4px}
+.chip{--c:var(--est);font:500 11px var(--mono);border:1.5px solid var(--c);background:color-mix(in srgb,var(--c) 10%,var(--surface));color:var(--ink);border-radius:6px;padding:2px 6px;display:inline-flex;gap:4px;align-items:center;transition:opacity .15s}
+.chip:hover{background:color-mix(in srgb,var(--c) 24%,var(--surface))}
+.chip.sel{background:var(--c);color:var(--on);box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--c)}
+.chip.rel{background:color-mix(in srgb,var(--c) 26%,var(--surface))}
+.chip.dim{opacity:.32}
+.chip:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.chip em{font-style:normal;font-size:9px;opacity:.85}
+.exit{margin:42px 0 0 10px;align-self:flex-start}
+.exit .stage{clip-path:none;border-radius:8px;border:1.5px dashed var(--muted);background:transparent;width:92px;height:72px;padding:6px}
+.exit-lbl{font-size:10px;color:var(--muted);text-align:center;margin-top:3px}
+aside.side{order:-1;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+aside.side .panel{flex:1 1 440px;min-width:0}
+aside.side .panel.closed{flex:0 0 auto;min-width:260px}
+aside.side .pb{max-height:34vh;overflow-y:auto;padding-right:4px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 15px}
+.panel h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 9px;font-weight:600}
+.panel h3{font-size:15px;margin:0 0 6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.bdg{font-size:10.5px;font-weight:600;border-radius:999px;padding:1px 8px;border:1px solid var(--line);color:var(--muted);background:var(--soft)}
+.bdg.ex{border-color:var(--prob);color:var(--prob);background:transparent}
+.ph,.sh{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:none;border:0;padding:0;font:600 12px var(--font);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:left}
+.ph:hover,.sh:hover{color:var(--ink)}
+.ph:focus-visible,.sh:focus-visible{outline:2px solid var(--focus);outline-offset:3px;border-radius:4px}
+.car{width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px);transition:transform .15s;flex:none}
+.closed>.car,.panel.closed>.ph .car,.sec.closed>.sh .car{transform:rotate(-45deg)}
+.pb{margin-top:10px}
+.panel.closed>.pb{display:none}
+.panel.closed>.ph{margin:0}
+.sec{margin:0 0 10px;border-top:1px solid var(--line);padding-top:10px}
+.sec .sb{margin-top:8px}
+.sec.closed .sb{display:none}
+.sec.closed{margin-bottom:0}
+.how li{margin:0 0 6px}
+.how ul{padding-left:18px;margin:0}
+.st{border-top:1px solid var(--line);padding-top:9px;margin-top:9px}
+.st:first-of-type{border-top:0;margin-top:0;padding-top:0}
+.st .kind{font-size:11px;font-weight:600;color:var(--muted);margin-bottom:2px}
+.st .sn{font-weight:700;margin-bottom:5px}
+.f{margin:0 0 5px;font-size:13px}
+.f dt{display:inline;font-weight:600}
+.f dd{display:inline;margin:0}
+.nopol{color:var(--muted);font-style:italic;margin:4px 0}
+.note{font-size:12px;color:var(--muted);background:var(--soft);border-radius:6px;padding:6px 8px;margin-top:8px}
+.here{font-size:12px;margin-top:9px;color:var(--muted)}
+.here b{font-family:var(--mono);font-weight:500;color:var(--ink)}
+.defs dt{font-weight:700;margin-top:8px}
+.defs dd{margin:2px 0 0;font-size:13px}
+.hier{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:6px}
+.hrow{--c:var(--est);display:block;width:100%;text-align:left;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:7px;background:var(--surface);padding:6px 9px}
+.hrow:hover{background:var(--soft)}
+.hrow.me{background:color-mix(in srgb,var(--c) 11%,var(--surface));border-color:var(--c)}
+.hrow .t1{display:flex;gap:7px;align-items:baseline;flex-wrap:wrap}
+.hrow .id{font:500 12px var(--mono)}
+.hrow .tt{font-size:12.5px;font-weight:600}
+.hrow .t2{font-size:12px;color:var(--muted);margin:2px 0 4px}
+.bar{height:6px;border-radius:3px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--c);border-radius:3px}
+.pct{font:500 11px var(--mono);color:var(--muted)}
+.btns{display:flex;gap:8px;margin:2px 0 12px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 11px;font-size:12.5px;font-weight:600}
+.btn:hover:not(:disabled){background:var(--soft)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.pri:hover:not(:disabled){background:var(--ink);opacity:.88}
+.trail{list-style:none;margin:6px 0 0;padding:0}
+.trail li{--c:var(--est);display:flex;gap:9px;align-items:flex-start;font-size:12.5px;padding:3px 0;position:relative}
+.trail li::before{content:"";position:absolute;left:8px;top:20px;bottom:-4px;width:2px;background:var(--line)}
+.trail li:last-child::before{display:none}
+.trail .m{width:18px;height:18px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:10px;font-weight:700;border:2px solid var(--line);background:var(--surface);color:var(--muted);position:relative;z-index:1}
+.trail li.done .m{background:var(--c);border-color:var(--c);color:var(--on)}
+.trail li.done::before{background:var(--c)}
+.trail li.cur .m{border-color:var(--c);color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 28%,transparent)}
+.trail li.cur{font-weight:700}
+.trail li.fut{color:var(--muted)}
+.trail small{display:block;font-weight:500;color:var(--muted);font-size:11.5px}
+.roll{font-size:12.5px;background:var(--soft);border-radius:6px;padding:6px 9px;margin:0 0 10px}
+#tip{position:fixed;z-index:50;width:min(410px,calc(100vw - 24px));background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:11px 13px;box-shadow:0 10px 30px rgba(0,0,0,.22);pointer-events:none;opacity:0;transition:opacity .08s;font-size:12.5px}
+#tip.on{opacity:1}
+#tip .th{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-bottom:6px;font-size:14px}
+#tip .hint{margin-top:8px;font-size:11px;color:var(--muted)}
+footer{margin-top:16px;font-size:12px;color:var(--muted);max-width:110ch}
+footer ul{margin:4px 0 0;padding-left:18px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Fluxo por nível de trabalho</h1>
+      <p>Do Objetivo estratégico ao item operacional. Passe o cursor numa etapa para ver a política. Clique num card para ver onde ele está em cada nível.</p>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Fluxo do nível Problema"><button type="button" id="prpad" aria-pressed="true">Problema: Kanban padrão (8 colunas)</button><button type="button" id="prcre" aria-pressed="false">Fluxo Crediamigo (16 etapas)</button></div>
+      <div class="seg" role="group" aria-label="Fluxo do nível Solução"><button type="button" id="sopad" aria-pressed="true">Solução: Kanban padrão</button><button type="button" id="socre" aria-pressed="false">Fluxo Crediamigo</button></div>
+      <label class="chk">Tipo de item <select id="tipo" aria-label="Filtrar fluxo operacional por tipo de item"><option value="">Todos</option><option>História de Usuário</option><option>Item Técnico</option><option>Atendimento Expresso</option><option>Incidente</option><option>Kaizen</option></select></label>
+      <div class="seg" role="group" aria-label="Fluxo do nível Operacional">
+        <button type="button" id="opfig" aria-pressed="true">Operacional: fluxo por política</button>
+        <button type="button" id="opot" aria-pressed="false">Trabalho Organizacional</button>
+      </div>
+      <button type="button" class="btn" id="reset">Restaurar exemplo</button>
+    </div>
+  </header>
+
+  <div class="legend" aria-label="Legenda">
+    <span><i class="sw done"></i> percorrida</span>
+    <span><i class="sw cur"></i> etapa atual do card</span>
+    <span><i class="sw fut"></i> a percorrer</span>
+    <span><span class="pips" style="color:var(--muted)"><b></b><b class="on"></b></span> fila (Aguardando) · em execução (Em …)</span>
+    <span><i class="ln"></i> desdobra no nível abaixo</span>
+    <span><i class="ln d"></i> andamento consolida no nível acima</span>
+  </div>
+  <p class="notice"><b>Cards de exemplo (dados fictícios).</b> Servem para demonstrar a leitura. Substitua pelos itens reais do Azure DevOps.</p>
+
+  <div class="layout">
+    <div class="boardbox"><div class="board" id="board"></div></div>
+    <aside class="side">
+      <section class="panel" id="p-detail"><button type="button" class="ph" data-tg="detail" aria-expanded="true"><span id="t-detail">Como ler</span><i class="car"></i></button><div class="pb" id="detail"></div></section>
+      <section class="panel" id="p-journey"><button type="button" class="ph" data-tg="journey" aria-expanded="true"><span id="t-journey">Jornada do card</span><i class="car"></i></button><div class="pb" id="journey"></div></section>
+    </aside>
+  </div>
+
+  <footer>
+    <b>Premissas de leitura</b>
+    <ul>
+      <li>Os nomes das etapas de Problema e de Solução seguem o texto de política; a figura oficial usa rótulos resumidos (por exemplo, Pool de Ideias corresponde a Ideia).</li>
+      <li>Os vínculos entre níveis são: Iniciativa em andamento desdobra Problemas; Concepção da Solução gera Hipóteses de Solução; Refinamento quebra a Feature em itens operacionais. O retorno é o inverso: itens concluídos consolidam a Solução, a Solução concluída alimenta a Validação do Problema e o Problema concluído consolida a Iniciativa.</li>
+      <li>Estratégico: as etapas são as colunas do board, agrupadas pelo status da Iniciativa no Work Item, com o racional enviado. Objetivo, entrada e saída por etapa não foram fornecidos. O status de Em Análise chegou truncado ("MAKE OR BUY ("). Os vínculos com Problemas partem de Em Andamento 25, onde a execução começa; essa escolha é minha.</li>
+      <li>Problema: o padrão são as 8 colunas do Kanban, com as faixas de status da Solicitação do mapeamento recebido (o asterisco veio da figura, sem explicação). O fluxo Crediamigo de 16 etapas fica na alternância ao lado; nele o status só está mapeado para Ideia, Entendimento e Concluído. O status da Solicitação da Solução não foi fornecido. Os vínculos com Solução partem de Em Exploração no Kanban padrão e de Concepção da solução no fluxo Crediamigo.</li>
+      <li>Solução: o padrão são as colunas enviadas, agrupadas em Ideia, Prototipação, Viabilidade Técnica, Refinamento, Em Andamento e Validação da Solução. Para Aguardando e Em Validação de Negócio não foi fornecida política. O indicador 0/5 que acompanha cada coluna não foi explicado e não foi incluído. A versão Crediamigo mantém o fluxo da política enviada anteriormente e reaproveita os mesmos cabeçalhos de faixa (inferência minha, para manter o layout igual).</li>
+      <li>Operacional: o fluxo segue a política enviada, em 16 etapas agrupadas em Upstream, Abastecimento, Downstream, Homologação do negócio, Segurança, Produção e Terminais. Correspondência com a figura: Priorizado = Abastecimento, Em Code Review = Revisão de código, Em teste = Execução de testes, Publicar em HML = Deploy em homologação, Aceite PO = Homologação, Publicar em produção = Deploy em produção.</li>
+    </ul>
+  </footer>
+</div>
+<div id="tip" role="tooltip"></div>
+
+<script>
+const st=(name,obj,ent,sai,atv,env,nota)=>({name,obj,ent,sai,atv,env,nota});
+const none=name=>({name});
+
+/* ---------- DADOS ---------- */
+const ALL5=`História de Usuário, Item Técnico, Atendimento Expresso, Incidente, Kaizen`,HUIT=`História de Usuário, Item Técnico`,NOINC=`História de Usuário, Item Técnico, Atendimento Expresso, Kaizen`;
+const ost=(name,tipos,obj,atv,ent,sai,env,nota)=>({name,tipos,obj,atv,ent,sai,env,nota});
+const NFAB=`Observação: esta etapa não depende da fábrica.`;
+const OPPOL=[
+ {id:'backlog',name:'Backlog',grp:'Upstream',states:[ost(`Backlog`,ALL5,`Organizar e armazenar todas as ideias, sugestões e demandas que podem se tornar trabalho futuro.`,`Registro inicial de novos itens de trabalho, priorização preliminar pelo PO, limpeza de itens obsoletos ou duplicados.`,`Novas solicitações de stakeholders, ideias e oportunidades identificadas, demandas vindas do processo de descoberta.`,`Itens priorizados pelo PO, prontos para serem puxados para elaboração de requisitos quando houver capacidade disponível.`,`Product Owner/PO, time de desenvolvimento (quando aplicável), stakeholders.`)]},
+ {id:'req',name:'Elaboração de requisitos',grp:'Upstream',states:[
+  ost(`Aguardando Elaboração de Requisitos`,HUIT,`Organizar a fila de itens priorizados aguardando capacidade do AR para iniciar a elaboração de requisitos.`,null,`Itens priorizados vindos do Backlog, já validados pelo PO como próximas prioridades.`,`Item puxado pelo Analista de Requisitos/AR quando houver capacidade disponível, respeitando o limite WIP da coluna Em Elaboração de Requisitos.`),
+  ost(`Em Elaboração de Requisitos`,HUIT,`Transformar a ideia inicial em requisitos estruturados, realizando o entendimento do negócio e sinalizando necessidades de mais informações ao PO.`,`Análise e entendimento do negócio, definição de requisitos iniciais e critérios de aceite preliminares, identificação de necessidades de análise técnica e/ou UX/UI.`,`Item priorizado vindo de Aguardando Elaboração de Requisitos, com informações iniciais fornecidas pelo PO.`,`Item com requisitos iniciais definidos, pronto para ser puxado para a próxima etapa do fluxo, conforme necessidade identificada pelo Analista de Requisitos/AR.`,`Analista de Requisitos/AR, Product Owner/PO.`,`Crediamigo (História de Usuário): Necessidade de UX deve estar preenchido com Sim ou Não na entrada e durante a permanência na etapa.`)]},
+ {id:'uxui',name:'Viabilidade UX/UI',grp:'Upstream',optional:true,note:`Etapa condicional: a Entrada exige item identificado como necessitando validação de experiência e interface, e a Validação do PO aceita itens vindos diretamente de Em Elaboração de Requisitos.`,states:[
+  ost(`Aguardando Análise de Viabilidade UX/UI`,HUIT,`Organizar a fila de itens aguardando capacidade do time de UX para análise de experiência e interface.`,null,`Item com requisitos iniciais definidos vindo da Elaboração de Requisitos, identificado como necessitando validação de experiência e interface.`,`Item puxado pelo UX Designer quando houver capacidade disponível, respeitando o limite WIP da coluna Em Análise de Viabilidade UX/UI.`),
+  ost(`Em Análise de Viabilidade UX/UI`,HUIT,`Avaliar a viabilidade de experiência do usuário e interface, garantindo alinhamento com jornada do cliente e elaborando protótipos quando necessário.`,`Validação de alinhamento com jornada do usuário, análise de valor e usabilidade para o cliente, avaliação de consistência com design system, identificação de necessidades de pesquisa com usuários, elaboração e validação de protótipos (low-fi ou high-fi).`,`Item com requisitos iniciais vindo de Aguardando Análise de Viabilidade UX/UI.`,`Go/No-Go de UX/UI registrado no item. Se Go, item segue para a próxima etapa do fluxo com protótipos validados anexados. Se No-Go, item é movido para o estado Descartado com justificativa detalhada.`,`UX Designer, Product Owner/PO, QA.`)]},
+ {id:'valpo',name:'Validação do PO',grp:'Upstream',states:[
+  ost(`Aguardando Validação do PO`,HUIT,`Organizar a fila de itens aguardando capacidade do Product Owner para validação de requisitos e alinhamento com o produto antes do refinamento técnico.`,null,`Item com análise de viabilidade UX/UI concluída (quando aplicável), vindo de Em Análise de Viabilidade UX/UI ou diretamente de Em Elaboração de Requisitos, com protótipos validados anexados (se houver).`,`Item puxado pelo Product Owner/PO quando houver capacidade disponível, respeitando o limite WIP da coluna Em Validação do PO.`),
+  ost(`Em Validação do PO`,HUIT,`Realizar a validação formal do Product Owner sobre a História de Usuário, assegurando que requisitos, critérios de aceitação e regras de negócio estejam claros, completos e alinhados à necessidade do produto.`,`Revisão detalhada da HU pelo PO com foco na aderência à visão de negócio, discussão com Analista de Requisitos sobre dúvidas ou ajustes, validação de critérios de aceite, registro de eventuais observações ou pendências antes do refinamento técnico.`,`Item aguardando validação do PO vindo de Aguardando Validação do PO, com requisitos iniciais definidos e protótipos validados anexados (quando aplicável).`,`História validada e aprovada pelo PO, pronta para ser puxada para refinamento técnico. Se forem identificados ajustes necessários, o item permanece nesta coluna com registro detalhado do feedback até que os ajustes sejam incorporados pelo Analista de Requisitos.`,`Product Owner/PO (responsável pela validação e aprovação), Analista de Requisitos/AR (apoia esclarecimentos e ajustes).`)]},
+ {id:'refin',name:'Refinamento',grp:'Upstream',states:[
+  ost(`Aguardando Refinamento`,HUIT,`Organizar a fila de itens validados pelo PO aguardando capacidade para consolidação, análise de viabilidade técnica e refinamento final.`,null,`Item validado pelo PO vindo de Em Validação do PO, com requisitos aprovados, critérios de aceite validados e protótipos anexados (quando aplicável), pronto para refinamento técnico.`,`Item puxado pelo Analista de Requisitos/AR em colaboração com Tech Lead e UX Designer quando houver capacidade disponível, respeitando o limite WIP da coluna Em Refinamento.`),
+  ost(`Em Refinamento`,HUIT,`Consolidar requisitos, realizar análise de viabilidade técnica e finalizar a preparação da história para garantir que está completamente pronta para desenvolvimento (Definition of Ready).`,`Realizar análise de viabilidade técnica (arquitetura, riscos, esforço), incorporar feedbacks da Validação do PO e da análise UX/UI, ajustar requisitos e critérios de aceite conforme necessário, desmembrar em tarefas técnicas (tasks) quando aplicável, validar alinhamento completo entre requisitos de negócio e soluções técnicas/UX, garantir que protótipos estão vinculados à história.`,`Item vindo de Aguardando Refinamento, com requisitos validados pelo PO e protótipos anexados (quando aplicável).`,`História completamente refinada e validada conforme DoR (Definition of Ready), pronta para ser puxada para a próxima etapa do fluxo.`,`Analista de Requisitos/AR, Tech Lead, UX Designer, Product Owner/PO.`)]},
+ {id:'plan',name:'Planejamento de testes',grp:'Upstream',states:[
+  ost(`Aguardando Planejamento de Testes`,HUIT,`Organizar a fila de histórias refinadas aguardando capacidade do QA para elaboração do plano de testes.`,null,`História completamente refinada conforme DoR vinda de Em Refinamento, com requisitos finalizados, critérios de aceite validados e tasks desmembradas (quando aplicável).`,`Item puxado pelo QA/Tester quando houver capacidade disponível, respeitando o limite WIP da coluna Em Planejamento de Testes.`),
+  ost(`Em Planejamento de Testes`,HUIT,`Elaborar e validar o plano de testes para garantir cobertura adequada e preparar o item para comprometimento na próxima iteração.`,`Elaboração do plano de testes pelo QA/Tester da fábrica, validação do plano pelo responsável técnico (Partner), condução da validação por funcionário interno (matrícula F) representando o banco, documentação de estratégia de testes (manual, automatizado, regressivo).`,`História refinada conforme DoR vinda de Aguardando Planejamento de Testes, com requisitos finalizados e critérios de aceite validados.`,`Item com plano de testes validado e documentado, pronto para ser puxado para abastecimento e priorização durante a reunião de reabastecimento.`,`QA/Tester (fábrica), Responsável Técnico/Partner, Funcionário Interno (matrícula F), Product Owner/PO, Tech Lead.`)]},
+ {id:'abast',name:'Abastecimento',grp:'Abastecimento',states:[
+  ost(`Aguardando Abastecimento`,HUIT,`Organizar a fila de histórias com plano de testes validado aguardando decisão de priorização pelo PO/liderança para composição do downstream (fluxo de entrega).`,null,`Item com plano de testes validado vindo do Planejamento de Testes, completamente preparado no upstream e pronto para comprometimento.`,`Item puxado pelo PO/liderança durante reunião de reabastecimento para priorização e comprometimento na próxima iteração.`),
+  ost(`Em Abastecimento`,HUIT,`Priorizar e organizar histórias completamente prontas para definir o que será comprometido na próxima iteração (reunião de reabastecimento).`,`Alinhamento de priorização com partes envolvidas, ordenação por valor de negócio e dependências, validação de capacidade do time, comprometimento com próxima iteração.`,`Itens com plano de testes validado vindos de Aguardando Abastecimento, completamente preparados no upstream.`,`Itens priorizados e comprometidos para desenvolvimento na próxima iteração, movidos para a próxima etapa do fluxo, já no downstream quando houver capacidade.`,`Product Owner/PO, Time Dev, QA, UX Designer, Líder Técnico/Tech Lead.`)]},
+ {id:'desenv',name:'Desenvolvimento',grp:'Downstream',states:[
+  ost(`Aguardando Desenvolvimento`,HUIT,`Organizar a fila de itens comprometidos aguardando capacidade do desenvolvedor para iniciar implementação.`,null,`Item comprometido vindo de Em Abastecimento, completamente preparado para codificação.`,`Item puxado pelo desenvolvedor quando houver capacidade disponível, respeitando rigorosamente o limite WIP estabelecido para a coluna Em Desenvolvimento.`),
+  ost(`Em Desenvolvimento`,ALL5,`Implementar a funcionalidade conforme requisitos e critérios de aceite definidos no upstream.`,`Codificação da User Story, implementação de APIs, integrações e camadas de front/back, criação ou atualização de testes automatizados.`,`Item comprometido vindo de Aguardando Desenvolvimento, com requisitos refinados, protótipos disponíveis e estratégia de testes definida.`,`Funcionalidade implementada com código pronto para avaliação, movida para a próxima etapa do fluxo.`,`Time Dev e demais que se fizerem necessários para alinhamento da demanda.`)]},
+ {id:'review',name:'Revisão de código',grp:'Downstream',states:[
+  ost(`Aguardando Revisão de Código`,ALL5,`Organizar a fila de itens com implementação concluída aguardando capacidade de revisores para avaliação de qualidade do código.`,null,`Funcionalidade implementada vinda de Em Desenvolvimento, com código completo e pronto para revisão por pares.`,`Item puxado pelo revisor designado quando houver capacidade disponível, respeitando o limite WIP estabelecido para a coluna Em Revisão de Código.`),
+  ost(`Em Revisão de Código`,ALL5,`Garantir qualidade, aderência a padrões e identificar possíveis problemas no código antes da etapa de testes, promovendo compartilhamento de conhecimento e excelência técnica.`,`Análise estrutural do código implementado, verificação de aderência a padrões de codificação e boas práticas, identificação de bugs potenciais e vulnerabilidades, validação de cobertura de testes automatizados, sugestões de melhorias e refatorações, documentação de ajustes necessários.`,`Funcionalidade implementada vinda de Aguardando Revisão de Código, com código disponível para avaliação por pares.`,`Código aprovado pelos revisores, pronto para ser puxado para execução de testes quando houver capacidade do QA. Se forem identificados ajustes necessários, o item permanece nesta coluna com registro detalhado do feedback até que o desenvolvedor autor realize as correções solicitadas e resubmeta para nova revisão.`,`Tech Lead, desenvolvedores seniores ou pares designados como revisores, desenvolvedor autor do código (para esclarecimentos e ajustes).`)]},
+ {id:'testes',name:'Execução de testes',grp:'Downstream',states:[
+  ost(`Aguardando Testes`,ALL5,`Organizar a fila de itens com código aprovado aguardando capacidade do QA para iniciar a execução dos testes planejados.`,null,`Código aprovado e validado pelos revisores vindo da etapa anterior ao fluxo, pronto para validação funcional conforme plano de testes.`,`Item puxado pelo QA/Tester quando houver capacidade disponível, respeitando o limite WIP estabelecido para a coluna Em Execução de Testes.`),
+  ost(`Em Execução de Testes`,ALL5,`Validar a funcionalidade antes de expor a usuários finais, garantindo conformidade com os critérios de aceite e requisitos definidos no upstream.`,`Execução de testes de integração e funcional, execução de testes automatizados (desejável), validação conforme plano de teste detalhado, registro de defeitos encontrados, correção de defeitos pelo time Dev quando necessário, atualização de documentação técnica.`,`Código aprovado vindo de Aguardando Testes, com implementação validada por revisão de código e plano de testes detalhado disponível.`,`Funcionalidade testada e validada tecnicamente conforme plano de testes e critérios de aceite, pronta para ser puxada para homologação de negócio. Se forem identificados defeitos bloqueantes, cria-se um novo work item tipo Bug vinculado à História de Usuário original, que seguirá o fluxo de correção prioritária. A História de Usuário original permanece nesta coluna até que o Bug seja corrigido e retestado.`,`QA e demais sempre que necessário para alinhamento (podendo incluir Dev, PO, etc.).`)]},
+ {id:'dhml',name:'Deploy em homologação',grp:'Homologação do negócio',states:[
+  ost(`Aguardando Deploy em Homologação`,ALL5,`Organizar a fila de itens testados e aprovados aguardando capacidade operacional para deploy no ambiente de homologação.`,null,`Funcionalidade testada e validada tecnicamente vinda de Em Execução de Testes, com todos os testes técnicos aprovados e evidências documentadas.`,`Item puxado pelo responsável técnico quando houver capacidade disponível, respeitando o limite WIP estabelecido para a coluna Em Deploy em Homologação.`,null,NFAB),
+  ost(`Em Deploy em Homologação`,ALL5,`Realizar a publicação e implantação da funcionalidade testada no ambiente de homologação, disponibilizando o item de trabalho para o negócio validar.`,`Revisão final de dependências e impactos, preparação de scripts, pacotes e configurações, execução do deploy seguindo checklists, validação pós-deploy, monitoramento inicial em homologação.`,`Item testado e aprovado vindo de Aguardando Deploy em Homologação, com validação técnica de testes concluída.`,`Item de trabalho disponível em homologação, validado pós-deploy tecnicamente, movido para Aguardando Homologação (Negócio) para validação do PO, registro histórico e cálculo de métricas.`,`Time técnico, Partner, Tech Lead e LT.`)]},
+ {id:'homol',name:'Homologação',grp:'Homologação do negócio',states:[
+  ost(`Aguardando Homologação`,ALL5,`Organizar a fila de itens disponíveis em ambiente de homologação aguardando capacidade do PO e usuários-chave para validação de negócio.`,null,`Funcionalidade disponível em homologação vinda de Em Deploy em Homologação, com deploy técnico concluído e validação pós-deploy realizada.`,`Item puxado pelo PO quando houver capacidade, respeitando o limite WIP estabelecido para a coluna Em Homologação.`),
+  ost(`Em Homologação`,ALL5,`Garantir que a entrega atende os critérios de aceite e a experiência esperada pelo usuário/negócio antes de disponibilizar em produção.`,`Testes realizados pelo PO com acompanhamento do QA, UX e usuários-chave, validação de aderência aos critérios de aceite de negócio, ajustes e correções de feedback quando necessário, validação da Definition of Done, finalização e encerramento da Entrega no RTC.`,`Funcionalidade disponível em homologação vinda de Aguardando Homologação, com deploy técnico concluído e ambiente validado.`,`Funcionalidade homologada e aprovada pelo PO e usuários-chave, com Definition of Done validada e Entrega finalizada no RTC, pronta para ser puxada para deploy em produção. Se forem identificados problemas que impeçam a aprovação, cards do tipo Bug devem ser criados com registro detalhado dos problemas encontrados.`,`Product Owner/PO (responsável principal pela homologação), QA, UX Designer, usuários-chave.`)]},
+ {id:'seg',name:'Segurança',grp:'Segurança',optional:true,note:`A política registra apenas "necessidade de análise identificada". Os critérios de quando a etapa se aplica não foram fornecidos.`,states:[
+  ost(`Aguardando Análise de Segurança`,NOINC,`Dar visibilidade aos itens que aguardam análise de segurança.`,null,`Necessidade de análise identificada e item disponível para avaliação.`,`Análise iniciada conforme capacidade e critérios do time.`),
+  ost(`Em Análise de Segurança`,NOINC,`Avaliar os aspectos de segurança pertinentes à entrega.`,null,`Item selecionado para análise.`,`Resultado da análise registrado e encaminhamento definido conforme os critérios aplicáveis.`)]},
+ {id:'deploy',name:'Deploy em produção',grp:'Produção',states:[
+  ost(`Aguardando Deploy`,ALL5,`Organizar a fila de itens homologados e aprovados aguardando capacidade operacional, janela de mudança e aprovações necessárias para deploy em produção.`,null,`Funcionalidade homologada e aprovada pelo PO vinda de Em Homologação, com Definition of Done validada e Entrega finalizada no RTC.`,`Item puxado pelo responsável pelo deploy quando houver janela de mudança disponível, aprovações necessárias concedidas (Change Request, se aplicável) e respeito ao limite WIP estabelecido para a coluna Em Deploy.`,null,NFAB),
+  ost(`Em Deploy`,ALL5,`Realizar a publicação e implantação da funcionalidade homologada no ambiente de produção, disponibilizando valor aos usuários finais.`,`Revisão final de dependências e impactos, aprovação de Change Request (se aplicável), preparação de scripts, pacotes e configurações, execução do deploy seguindo checklists e janelas de mudança, comunicação de release para stakeholders, validação pós-deploy, monitoramento inicial em produção.`,`Item homologado e aprovado vindo de Aguardando Deploy, com aprovações necessárias concedidas e janela de mudança confirmada.`,`Funcionalidade disponível em produção, validada pós-deploy e comunicada aos stakeholders, encaminhada para Operação Assistida quando aplicável ao tipo e ao fluxo, ou para Concluído para registro histórico e cálculo de métricas.`,`Equipe de infraestrutura/operações, Partner (executor responsável), Tech Lead, stakeholders (para comunicação).`)]},
+ {id:'opass',name:'Operação assistida',grp:'Produção',optional:true,note:`Etapa condicional: a Saída de Em Deploy a prevê "quando aplicável ao tipo e ao fluxo".`,states:[
+  ost(`Aguardando Operação Assistida`,NOINC,`Dar visibilidade à fila de acompanhamento da entrega, quando aplicável.`,null,`Necessidade de acompanhamento identificada.`,`Acompanhamento iniciado conforme o fluxo acordado pelo time.`),
+  ost(`Em Operação Assistida`,NOINC,`Acompanhar a entrega em produção, quando aplicável.`,null,`Entrega implantada e acompanhamento iniciado.`,`Acompanhamento encerrado conforme critérios acordados pelo time, com resultado registrado.`)]},
+ {id:'concl',name:'Concluído',grp:'Terminais',states:[ost(`Concluído`,ALL5,`Armazenar itens finalizados e disponíveis em produção, consolidando o histórico de entregas e facilitando análise de métricas de fluxo e aprendizado organizacional.`,`Registro de data de conclusão para cálculo de métricas (Lead Time, Cycle Time, Throughput), coleta de feedback pós-entrega quando aplicável, análise de lições aprendidas em retrospectivas, arquivamento de documentação e evidências.`,`Funcionalidade disponível em produção vinda de Em Deploy ou de Operação Assistida, quando aplicável, com validação pós-deploy realizada e comunicação aos stakeholders concluída.`,`Não há saída. Esta é a coluna final do fluxo de trabalho, consolidando o histórico completo da jornada do item desde o Backlog até a entrega de valor em produção.`,`Todo o time (para retrospectivas e aprendizado contínuo), Product Owner/PO (para validação de valor entregue).`)]}
+];
+const OPEXIT={id:'descart',name:'Descartado',states:[ost(`Descartado`,ALL5,`Armazenar itens que não seguirão no fluxo de trabalho por terem sido considerados inviáveis técnica ou experiencialmente durante as análises de viabilidade, mantendo histórico de decisões e aprendizados organizacionais.`,`Registro de justificativa detalhada do descarte (técnica ou UX/UI), documentação de aprendizados e impedimentos identificados, análise de padrões de descarte para melhoria do processo de descoberta e priorização.`,`Item com No-Go registrado vindo de Em Refinamento (inviabilidade técnica), Em Análise de Viabilidade UX/UI (inviabilidade de experiência) ou Em Validação do PO (reprovação de requisitos ou desalinhamento de produto), com justificativa detalhada do motivo.`,`Não há saída. Esta é uma coluna terminal do fluxo de trabalho para itens não viáveis, consolidando o registro histórico de decisões de descarte.`,`Product Owner/PO (para ciência e alinhamento estratégico), time técnico/UX responsável pela análise de viabilidade.`,`Saída possível nas etapas de Refinamento, Viabilidade UX/UI e Validação do PO.`)]};
+
+const ee=(name,status,rac,nota)=>({name,status,rac,nota});
+const ESTP=[
+ {id:'ideia',name:'Ideia',grp:'Novo',states:[ee(`Ideia`,`Novo`,`Entrada inicial da demanda no funil estratégico, ainda sem triagem ou revisão formal.`)]},
+ {id:'aguan',name:'Aguardando Análise',grp:'Em Revisão',states:[ee(`Aguardando Análise`,`Em Revisão`,`A iniciativa já foi submetida e passa pela validação inicial de escopo, completude e aderência.`)]},
+ {id:'analise',name:'Em Análise',grp:'Em Aprovação',note:`O texto recebido para o status desta etapa termina em "MAKE OR BUY (" e parece incompleto. Mantive como veio.`,states:[ee(`Em Análise`,`Em Aprovação -> MAKE OR BUY (`,`Detalhamento técnico/negocial e avaliação de viabilidade antes da decisão executiva.`)]},
+ {id:'aguprio',name:'Aguardando Priorização',grp:'Aguardando Atendimento',states:[ee(`Aguardando Priorização`,`Aguardando Atendimento`,`Análise concluída; aguarda deliberação do comitê/sponsor para aprovação e priorização estratégica.`)]},
+ {id:'prior',name:'Priorizado',grp:'Em Atendimento',states:[ee(`Priorizado`,`Em Atendimento`,`Iniciativa aprovada e priorizada, passando pela definição de estratégia de execução (interna vs. contratação) ou entrando na fila de execução.`)]},
+ {id:'a25',name:'Em Andamento 25',grp:'Em Atendimento',states:[ee(`Em Andamento 25`,`Em Atendimento`,`Execução iniciada (fase inicial de discovery, estruturação e primeiros entregáveis — até 25%).`)]},
+ {id:'a50',name:'Em Andamento 50',grp:'Em Atendimento',states:[ee(`Em Andamento 50`,`Em Atendimento`,`Execução em curso intermediário (construção e entregas parciais consolidadas — ~50%).`)]},
+ {id:'a95',name:'Em Andamento 95',grp:'Em Atendimento',states:[ee(`Em Andamento 95`,`Em Atendimento`,`Reta final de execução, homologação e preparação para encerramento (~95%).`)]},
+ {id:'concl',name:'Concluído',grp:'Fechada',states:[ee(`Concluído`,`Fechada`,`Iniciativa finalizada e entregue formalmente.`)]}
+];
+const LANES={
+est:{key:'est',name:'Estratégico',sub:'Objetivos · Resultados-chave · Iniciativas',
+  defs:[
+   ['Objetivo',`É uma declaração qualitativa e inspiracional que define a direção estratégica da organização. Expressa o que se deseja alcançar em um horizonte de tempo definido, conectando a visão de longo prazo com as ações táticas.`],
+   ['Resultado-chave',`É uma métrica quantitativa e mensurável que evidencia o progresso em direção ao Objetivo, com valores baseline e target. Cada Objetivo deve ter, idealmente, por volta de 2 a 5 resultados-chave.`],
+   ['Iniciativa',`Demanda de nível estratégico que agrupa grandes ações, projetos ou programas que movem os Resultados-Chave. É reportada e acompanhada periodicamente pelos Comitês e deve ser rastreável até o Objetivo Estratégico. Uma Iniciativa é composta por vários itens do tipo Problema ou Oportunidade.`]],
+  phases:ESTP},
+prob:{key:'prob',name:'Tático',sub:'Hipóteses de Problema',
+  defs:[
+   ['Problema ou Oportunidade',`Hipótese de valor a ser validada antes de comprometer investimento significativo em desenvolvimento. Representa uma questão de negócio, experiência do usuário ou eficiência operacional que precisa ser investigada por experimentos estruturados. Pode ser decomposto em várias Hipóteses de Solução (equivalentes a Features).`]],
+  phases:[
+   {id:'ideia',name:'Ideia',states:[st(`Ideia`,`Registrar problemas ou oportunidades com contexto de negócio e evidências iniciais.`,`Problema ou oportunidade identificada por stakeholders, times ou descoberta de produto.`,`Ideia registrada com contexto e evidências, pronta para entendimento.`,`Descrição do problema, coleta de evidências, definição de público-alvo e stakeholders impactados, definição de objetivo de aprendizado.`,`Product Owner/PO, stakeholders, time de produto.`)]},
+   {id:'entend',name:'Entendimento',states:[st(`Em Entendimento`,`Formular hipótese de problema e realizar pesquisa preliminar.`,`Ideia vinda de Ideia, com contexto e evidências iniciais.`,`Hipótese formulada e classificada como relevante, pronta para priorização.`,`Formulação de hipótese, alinhamento com Objetivos Estratégicos, discussão com stakeholders, aplicação de critérios de priorização (valor, risco, urgência, alinhamento estratégico), pesquisa preliminar (entrevistas, questionários, dados de atendimento, análise de usuários e personas, contexto de negócio e mercado), classificação da hipótese.`,`Product Owner/PO, UX Designer, stakeholders, time de produto.`)]},
+   {id:'prio',name:'Priorização',extra:true,states:[
+     st(`Aguardando Priorização`,`Organizar fila de hipóteses aguardando decisão de priorização.`,`Hipótese formulada vinda de Em Entendimento, classificada como relevante com pesquisa preliminar concluída.`,`Item puxado pelo Product Owner/PO ou liderança quando houver capacidade, respeitando limite WIP da coluna Priorizado.`),
+     st(`Priorizado`,`Aprovar hipótese para investigação e definir experimentos e métricas.`,`Hipótese formulada vinda de Aguardando Priorização, com alinhamento estratégico e pesquisa preliminar.`,`Hipótese priorizada com experimentos e métricas definidos, pronta para exploração.`,`Priorização e aprovação da hipótese, definição de experimentos (entrevistas, benchmarks, protótipos, MVP), definição de métricas de sucesso, alinhamento com áreas envolvidas (produto, design, tecnologia, negócio), priorização baseada em riscos e impacto, aplicação de frameworks (Test Card, Hypothesis Prioritization Canvas).`,`Product Owner/PO, stakeholders, Tech Lead, UX Designer, time de produto.`)]},
+   {id:'decisao',name:'Decisão do problema',states:[
+     st(`Aguardando Decisão do Problema`,`Identificar problemas ou oportunidades que concluíram o entendimento inicial e aguardam decisão sobre a continuidade da investigação.`,`Entendimento inicial realizado e informações registradas.`,`Informações disponíveis e responsáveis identificados, permitindo iniciar a avaliação sobre a continuidade da investigação.`),
+     st(`Em Decisão do Problema`,`Avaliar a relevância do problema ou oportunidade e decidir se há justificativa para aprofundar sua análise.`,`Entendimento inicial concluído e informações disponíveis para avaliação.`,`Decisão registrada e justificada, com direcionamento definido para análise ou encerramento do problema ou oportunidade.`)]},
+   {id:'expl',name:'Exploração',extra:true,states:[
+     st(`Aguardando Exploração`,`Organizar fila de hipóteses priorizadas aguardando capacidade para execução de experimentos.`,`Hipótese priorizada vinda de Priorizado, com experimentos e métricas definidos.`,`Item puxado pelo time de descoberta quando houver capacidade, respeitando limite WIP da coluna Em Exploração.`),
+     st(`Em Exploração`,`Executar experimentos e analisar resultados para validar, ajustar ou descartar hipótese.`,`Hipótese priorizada vinda de Aguardando Exploração, com experimentos e métricas definidos.`,`Hipótese validada, ajustada ou descartada com resultados documentados, pronta para aprendizado.`,`Execução de experimentos, coleta e análise de resultados, validação ou descarte baseado em evidências, documentação de aprendizados, decisão sobre próximos passos, proposta de solução com escopo inicial, desdobramento em Features (quando aplicável).`,`Product Owner/PO, UX Designer, stakeholders, usuários-chave, time de produto, Tech Lead (quando aplicável).`)]},
+   {id:'analise',name:'Análise do problema',states:[
+     st(`Aguardando Análise do Problema`,`Identificar problemas ou oportunidades aprovados para continuidade que aguardam análise de impactos, dimensionamento e viabilidade.`,`Decisão favorável à continuidade, devidamente registrada.`,`Informações organizadas e responsáveis identificados, pronto para iniciar a análise.`),
+     st(`Em Análise do Problema`,`Analisar e dimensionar o problema ou oportunidade, verificando impactos e viabilidade de Negócio e Tecnologia.`,`Problema ou oportunidade aprovado para análise, com informações iniciais disponíveis e responsáveis identificados.`,`Impactos, dimensionamento, viabilidade, riscos e dependências registrados, e condições avaliadas para iniciar a concepção das Hipóteses de Solução.`)]},
+   {id:'concep',name:'Concepção da solução',states:[
+     st(`Aguardando Concepção da Solução`,`Dar visibilidade à fila de problemas ou oportunidades aptos a iniciar o Discovery para concepção das Hipóteses de Solução.`,`Problema ou oportunidade analisado, com viabilidade avaliada e direcionamento favorável à concepção de soluções.`,`Problema ou oportunidade disponível na fila do Discovery, com informações necessárias e responsáveis identificados.`),
+     st(`Em Concepção da Solução`,`Realizar o Discovery com PO, UX e TI e conceber Hipóteses de Solução vinculadas ao Épico.`,`Problema analisado e condições para iniciar o Discovery.`,`Propostas de solução apresentadas ao Negócio para validação e aprovação da alocação da fábrica.`)]},
+   {id:'constr',name:'Construção da solução',states:[
+     st(`Aguardando Construção da Solução`,`Identificar problemas ou oportunidades com Hipóteses de Solução aprovadas pelo Negócio que aguardam construção.`,`Pelo menos uma Hipótese de Solução (Feature) concebida, aprovada pelo Negócio e vinculada ao Épico.`,`Hipótese de Solução aprovada, com responsáveis definidos e condições estabelecidas para iniciar a construção no fluxo próprio da Feature.`),
+     st(`Em Construção da Solução`,`Acompanhar a construção das Hipóteses de Solução vinculadas ao problema ou oportunidade e o andamento das entregas.`,`Pelo menos uma Feature aprovada e com atividades de construção iniciadas.`,`Soluções vinculadas ao Épico com construção concluída e condições para avançar às etapas de testes e validação, conforme planejamento.`)]},
+   {id:'valid',name:'Validação da solução',states:[
+     st(`Aguardando Validação da Solução`,`Acompanhar a preparação das soluções para validação.`,`Soluções disponíveis para validação, com critérios de aceite definidos.`,`Soluções preparadas para validação, com informações, cenários de teste, ambientes e responsáveis verificados.`),
+     st(`Em Validação da Solução`,`Acompanhar a validação das soluções vinculadas ao Problema ou Oportunidade, verificando atendimento às necessidades e resultados esperados pelo Negócio.`,`Pelo menos uma Feature construída e disponível para testes e validações.`,`Soluções validadas, evidências registradas, ajustes necessários tratados e condições confirmadas para implantação e posterior avaliação dos resultados.`)]},
+   {id:'aprend',name:'Aprendizado',extra:true,states:[
+     st(`Aprendizado`,`Avaliar métricas de impacto e decidir próximos passos estratégicos.`,`Hipótese explorada vinda de Em Exploração, com resultados e aprendizados documentados.`,`Decisão estratégica tomada com lições aprendidas documentadas, pronta para Concluído.`,`Avaliação de métricas (adoção, NPS, conversão), coleta de feedback de usuários, análise de dados quantitativos e qualitativos, decisão estratégica (escalar, ajustar ou encerrar), documentação de lições aprendidas.`,`Product Owner/PO, stakeholders, liderança, time de produto.`)]},
+   {id:'aval',name:'Avaliação de resultados',states:[
+     st(`Aguardando Avaliação de Resultados`,`Preparar o acompanhamento dos resultados das soluções.`,`Indicadores definidos e condições para acompanhamento dos resultados.`,`Indicadores, dados e responsáveis pela medição organizados para avaliação dos resultados.`),
+     st(`Em Avaliação de Resultados`,`Avaliar os resultados das soluções implantadas, verificando se o problema foi resolvido ou a oportunidade gerou os benefícios esperados.`,`Solução implantada, indicadores definidos e dados disponíveis para avaliação.`,`Resultados medidos e avaliados, evidências registradas, aprendizados consolidados e direcionamento definido para encerramento ou novas ações.`)]},
+   {id:'concl',name:'Concluído',states:[st(`Concluído`,`Armazenar hipóteses finalizadas, consolidando aprendizados para futuras descobertas.`,`Hipótese com aprendizado concluído vinda de Aprendizado ou Em Avaliação de Resultados, conforme o fluxo adotado, com decisão estratégica tomada e documentação completa.`,`Não há saída. Coluna final do fluxo, consolidando histórico completo desde Ideia até decisão estratégica.`,`Registro de data de conclusão, consolidação de aprendizados e decisões estratégicas, arquivamento de documentação e evidências, compartilhamento de lições aprendidas.`,`Product Owner/PO, stakeholders, time de produto.`)]}
+  ],
+  exit:{id:'descart',name:'Descartado',states:[st(`Descartado`,`Registrar o encerramento da investigação sem continuidade.`,`Decisão de descarte registrada.`,`Não há saída prevista no fluxo.`,null,null,`Saída possível a qualquer momento, não uma etapa obrigatória.`)]},
+  flowNote:`Fluxo de acompanhamento do board de gestão do Crediamigo: 16 etapas. As políticas orientam a adaptação pela squad e não são regras automáticas. Descartado é uma saída possível a qualquer momento.`,
+  padNote:`Colunas do Kanban padrão. Aguardando Priorização, Priorizado, Aguardando Exploração, Em Exploração e Aprendizado permanecem no processo para os demais quadros e não compõem o fluxo do board de gestão do Crediamigo.`
+},
+sol:{key:'sol',name:'Tático',sub:'Hipóteses de Solução',
+  defs:[
+   ['Hipótese de Solução',`Abordagem experimental específica para testar parte da hipótese descrita no Problema ou Oportunidade pai. Agrupa um conjunto de itens operacionais que implementam o experimento mínimo necessário para validar ou invalidar a solução proposta. É considerada concluída quando o teste foi executado, as métricas foram coletadas e os aprendizados foram documentados no card da Hipótese de Solução e do Problema ou Oportunidade pai.`]],
+  phases:[
+   {id:'ideia',name:'Ideia',states:[st(`Ideia`,`Registrar e validar inicialmente ideias de solução com contexto de negócio e problema.`,`Nova ideia de solução identificada por stakeholders, times ou descoberta de produto.`,`Ideia registrada e priorizada, pronta para especificação de requisitos.`,`Registro da ideia com contexto de negócio e problema, descrição do objetivo da feature, alinhamento inicial com stakeholders, aplicação de critérios de priorização (valor de negócio, impacto, urgência).`,`Product Owner/PO, stakeholders, time de produto.`)]},
+   {id:'espec',name:'Especificação de requisitos',states:[st(`Em Especificação de Requisitos`,`Detalhar requisitos funcionais e não-funcionais.`,`Ideia priorizada vinda de Ideia, com contexto de negócio e alinhamento inicial.`,`Especificação preliminar documentada, pronta para próxima etapa conforme necessidade (prototipação, validação técnica ou refinamento).`,`Análise e detalhamento de requisitos, definição de escopo preliminar, identificação de necessidades de prototipação ou validação técnica, documentação de premissas e restrições.`,`Analista de Requisitos/AR, Product Owner/PO, stakeholders.`,`Crediamigo: o campo Necessidade de UX deve estar preenchido com Sim ou Não na entrada e durante a permanência na etapa.`)]},
+   {id:'proto',name:'Prototipação',optional:true,states:[
+     st(`Aguardando Prototipação`,`Organizar fila de hipóteses aguardando capacidade do time de UX/UI.`,`Item com especificação preliminar vinda de Em Especificação de Requisitos, identificado como necessitando prototipação.`,`Item puxado pelo UX Designer quando houver capacidade, respeitando limite WIP da coluna Em Prototipação.`),
+     st(`Em Prototipação`,`Criar e validar protótipos para testar hipóteses de solução com usuários.`,`Item com especificação preliminar vinda de Aguardando Prototipação, com necessidades de experiência mapeadas.`,`Protótipo validado com feedbacks documentados e escopo funcional definido, pronto para validação técnica.`,`Criação de protótipos (baixa ou média fidelidade), validação com usuários-chave ou stakeholders, coleta e documentação de feedbacks, validação ou ajuste de hipóteses, definição de escopo funcional preliminar.`,`UX Designer, Product Owner/PO, usuários-chave, stakeholders.`)],
+     note:`Etapa condicional: a Entrada exige item identificado como necessitando prototipação, e a Saída de Especificação prevê a próxima etapa conforme necessidade.`},
+   {id:'vtec',name:'Validação técnica',optional:true,states:[
+     st(`Aguardando Validação Técnica`,`Organizar fila de hipóteses aguardando capacidade do time técnico para análise de viabilidade.`,`Item com protótipo validado e escopo funcional vinda de Em Prototipação, pronto para avaliação técnica.`,`Item puxado pelo Tech Lead ou time Dev quando houver capacidade, respeitando limite WIP da coluna Em Validação Técnica.`),
+     st(`Em Validação Técnica`,`Avaliar viabilidade técnica, riscos, dependências e esforço.`,`Item com protótipo validado vinda de Aguardando Validação Técnica, com escopo funcional e feedbacks documentados.`,`Análise técnica completa com estimativas, riscos e mitigações, pronto para refinamento.`,`Análise técnica com identificação de riscos e complexidade, estimativas de esforço (Story Points / T-shirt size), documentação de restrições técnicas, validação de arquitetura, identificação de integrações necessárias, avaliação de impactos em sistemas legados, análise de segurança e escalabilidade, mapeamento de necessidades (especialistas, frameworks, licenças), avaliação de custos (ferramentas, APIs, infraestrutura).`,`Tech Lead, Time Dev, Arquiteto (quando aplicável), Analista de Requisitos/AR.`)],
+     note:`A Saída de Especificação prevê próxima etapa conforme necessidade, então esta etapa pode ser dispensada.`},
+   {id:'refin',name:'Refinamento',states:[
+     st(`Aguardando Refinamento`,`Organizar fila de hipóteses aguardando capacidade para quebra em itens operacionais.`,`Item com análise técnica completa vinda de Em Validação Técnica, com viabilidade confirmada e riscos mapeados.`,`Item puxado pelo Analista de Requisitos/AR em colaboração com Tech Lead quando houver capacidade, respeitando limite WIP da coluna Em Refinamento.`),
+     st(`Em Refinamento`,`Detalhar e quebrar a feature em itens operacionais prontos para desenvolvimento.`,`Item com análise técnica completa vinda de Aguardando Refinamento, com protótipos, requisitos e estimativas validados.`,`Feature quebrada em itens operacionais com Critérios de Aceite e dependências tratadas.`,`Quebra em Histórias de Usuário e Itens Técnicos, definição de Critérios de Aceite, priorização de itens, mapeamento e tratamento de dependências, alinhamento final com Product Owner e time.`,`Analista de Requisitos/AR, Product Owner/PO, Tech Lead, Time Dev, UX Designer (quando aplicável).`)]},
+   {id:'desenv',name:'Desenvolvimento',states:[
+     st(`Aguardando Desenvolvimento`,`Organizar fila de features refinadas aguardando capacidade do time de desenvolvimento.`,`Feature quebrada em itens operacionais vinda de Em Refinamento, com Critérios de Aceite e dependências mapeadas.`,`Itens operacionais puxados pelo time Dev quando houver capacidade, respeitando limite WIP da coluna Em Desenvolvimento.`),
+     st(`Em Desenvolvimento`,`Implementar a funcionalidade conforme especificação, protótipos e Critérios de Aceite.`,`Itens operacionais vindos de Aguardando Desenvolvimento, com especificação completa, protótipos e Critérios de Aceite.`,`Desenvolvimento concluído, código revisado e mergeado, build disponível em ambiente de testes, pronto para validação.`,`Desenvolvimento da solução, execução de testes unitários e integrados, atendimento aos Critérios de Aceite, revisão de código e merge, disponibilização de build em ambiente de testes, atualização de documentação (release notes, changelog).`,`Time Dev, Tech Lead, QA.`)]},
+   {id:'valid',name:'Validação da solução',states:[
+     st(`Aguardando Validação da Solução`,`Organizar fila de features aguardando capacidade para validação funcional e de negócio.`,`Feature desenvolvida vinda de Em Desenvolvimento, com build disponível e Critérios de Aceite atendidos.`,`Item puxado pelo Product Owner/PO e QA quando houver capacidade, respeitando limite WIP da coluna Em Validação da Solução.`),
+     st(`Em Validação da Solução`,`Validar que a solução atende aos requisitos de negócio, Critérios de Aceite e expectativas.`,`Feature desenvolvida vinda de Aguardando Validação da Solução, com build disponível em ambiente de testes.`,`Solução validada e aprovada, documentação atualizada, liberação para produção realizada ou agendada, pronta para Concluído.`,`Validação funcional e de negócio com usuários-chave e stakeholders, tratamento de feedbacks críticos ou registro para melhorias futuras, atualização de documentação técnica e de produto, comunicação aos stakeholders, preparação para liberação em produção, coleta de monitoramento inicial (quando aplicável).`,`Product Owner/PO, stakeholders, usuários-chave, QA, Time Dev.`)]},
+   {id:'concl',name:'Concluído',states:[st(`Concluído`,`Armazenar hipóteses de solução finalizadas, consolidando histórico de entregas e facilitando análise de métricas.`,`Funcionalidade implantada em produção vinda de Em Validação da Solução, com validação de negócio concluída e stakeholders comunicados.`,`Não há saída. Coluna final do fluxo, consolidando histórico completo da jornada desde Ideia até entrega de valor em produção.`,`Registro de data de conclusão para métricas (Lead Time, Cycle Time, Throughput), coleta de feedback pós-entrega (quando aplicável), análise de lições aprendidas em retrospectivas, arquivamento de documentação e evidências.`,`Todo o time (retrospectivas e aprendizado), Product Owner/PO (validação de valor).`)]}
+  ]},
+op:{key:'op',name:'Operacional',sub:'Itens de execução',
+  defs:[
+   ['História de Usuário',`Especificações das necessidades de um software, escritas sob o ponto de vista do usuário.`],
+   ['Item Técnico',`Especificações das necessidades de um software, feitas pelo ponto de vista do time de desenvolvimento. Necessário para aprimoramentos não visíveis ao usuário final, mas importantes para desempenho, segurança ou manutenção.`],
+   ['Atendimento Expresso',`Itens que resolvem erros ou defeitos identificados em ambiente de produção, detectados na implantação ou a qualquer momento depois. Diferente do incidente, a correção passa pelo time de desenvolvimento da squad. Preferencialmente priorizado como fura-fila (expedite). Defeitos encontrados antes da entrada em produção são registrados como Bug.`],
+   ['Kaizen',`Itens de melhoria criados pelo time durante as cerimônias de trabalho, especialmente a Retrospectiva, que compõem o plano de ação de evolução do processo do time.`],
+   ['Incidente',`Registros de incidentes tratados diretamente por times internos sem time de incidente dedicado. Mantém fluxo próprio; os estados de Análise de Segurança e Operação Assistida não se aplicam.`],
+   ['Trabalho Organizacional',`Trabalho negocial, operacional, institucional ou de gestão com objetivo e resultado identificáveis, responsável e necessidade de acompanhar evolução e rastreabilidade. Use quando outro tipo não representar adequadamente o trabalho. Reuniões ou tarefas administrativas isoladas, sem resultado ou necessidade de acompanhamento, não justificam o tipo.`]],
+  phases:OPPOL,
+  exit:OPEXIT,
+  phasesOT:[
+   {id:'backlog',name:'Backlog',states:[{name:'Backlog',sug:true,ent:`Objetivo inicial e necessidade de acompanhamento identificados; Natureza da Atividade preenchida.`,sai:`Item selecionado para refinamento ou descartado por decisão registrada.`}]},
+   {id:'refin',name:'Em Refinamento',states:[{name:'Em Refinamento',sug:true,ent:`Item selecionado para esclarecer resultado esperado, responsável e dependências.`,sai:`Resultado e encaminhamento suficientemente claros para aguardar capacidade de execução.`}]},
+   {id:'abast',name:'Aguardando Abastecimento',states:[{name:'Aguardando Abastecimento',sug:true,ent:`Item refinado e pronto para ser puxado quando houver capacidade.`,sai:`Responsável ou equipe assume a execução, conforme a política do time.`}]},
+   {id:'desenv',name:'Em Desenvolvimento',states:[{name:'Em Desenvolvimento',sug:true,ent:`Trabalho assumido para execução; o nome do estado também cobre trabalho que não seja de software.`,sai:`Resultado esperado atendido e evidência registrada, ou decisão fundamentada de descarte.`}]},
+   {id:'concl',name:'Concluído',states:[{name:'Concluído',sug:true,ent:`Resultado alcançado conforme os critérios aplicáveis e registrado no item.`,sai:`Estado final; eventual reabertura segue o processo vigente.`}]}],
+  exitOT:{id:'descart',name:'Descartado',states:[{name:'Descartado',sug:true,ent:`Decisão de não prosseguir, com motivo registrado no item.`,sai:`Estado final; eventual retomada segue o processo vigente.`,nota:`Saída possível a qualquer momento.`}]},
+  noteOT:`Quadro sugerido para o time adaptar. Descreve critérios de entrada e saída, não regras automáticas do Azure. A ordem reflete os estados disponíveis e não obriga a passar por todos. Registre bloqueios no próprio item e informe o motivo.`
+}};
+/* Problema: etapas extras viram uma coluna por estado; faixas = Status da Solicitação */
+LANES.prob.phases=LANES.prob.phases.flatMap(p=>p.extra&&p.states.length>1?p.states.map((st0,i)=>({id:(p.id==='prio'?['aprio','prio']:['aexpl','expl'])[i],name:st0.name,extra:true,states:[st0]})):[p]);
+const GP={ideia:'Cadastro / Nova',entend:'Nova',aprio:'Aguardando Atendimento',prio:'Aguardando Atendimento',aexpl:'Aguardando Atendimento',expl:'Em Atendimento',aprend:'Em Atendimento / Aceita*',concl:'Fechada*'};
+const UNM='Sem status mapeado';
+LANES.prob.phases.forEach(p=>p.grp=GP[p.id]||UNM);
+const STS={'Ideia':'Cadastro / Nova','Em Entendimento':'Nova','Aguardando Priorização':'Aguardando Atendimento','Priorizado':'Aguardando Atendimento','Aguardando Exploração':'Aguardando Atendimento','Em Exploração':'Em Atendimento','Aprendizado':'Em Atendimento / Aceita*','Concluído':'Fechada*'};
+LANES.prob.phases.forEach(p=>p.states.forEach(st0=>{if(STS[st0.name])st0.sts=STS[st0.name];}));
+LANES.prob.phases.forEach(p=>{delete p.extra;});
+LANES.prob.phases.find(p=>p.id==='aprend').name='Em Aprendizado';
+const PAD_IDS=['ideia','entend','aprio','prio','aexpl','expl','aprend','concl'];
+const CRE_IDS=['ideia','entend','decisao','analise','concep','constr','valid','aval','concl'];
+const stCol=g=>/^Fechada/.test(g)?'--s-done':/^Aguardando/.test(g)?'--s-wait':/^Em Atendimento/.test(g)?'--s-run':/^(Nova|Cadastro)/.test(g)?'--s-new':null;
+const SS={};LANES.sol.phases.forEach(p=>p.states.forEach(x=>{SS[x.name]=x;}));
+const sp=(id,grp,sn)=>({id,name:sn,grp,states:[SS[sn]||{name:sn}]});
+LANES.sol.phasesPad=[
+ sp('ideia','Ideia','Ideia'),sp('espec','Ideia','Em Especificação de Requisitos'),
+ sp('aproto','Prototipação','Aguardando Prototipação'),sp('proto','Prototipação','Em Prototipação'),
+ sp('avtec','Viabilidade Técnica','Aguardando Validação Técnica'),sp('vtec','Viabilidade Técnica','Em Validação Técnica'),
+ sp('avneg','Viabilidade Técnica','Aguardando Validação de Negócio'),sp('vneg','Viabilidade Técnica','Em Validação de Negócio'),
+ sp('arefin','Refinamento','Aguardando Refinamento'),sp('refin','Refinamento','Em Refinamento'),
+ sp('adesenv','Em Andamento','Aguardando Desenvolvimento'),sp('desenv','Em Andamento','Em Desenvolvimento'),
+ sp('avsol','Validação da Solução','Aguardando Validação da Solução'),sp('vsol','Validação da Solução','Em Validação da Solução'),
+ sp('concl','Concluído','Concluído')];
+const GS={ideia:'Ideia',espec:'Ideia',proto:'Prototipação',vtec:'Viabilidade Técnica',refin:'Refinamento',desenv:'Em Andamento',valid:'Validação da Solução',concl:'Concluído'};
+LANES.sol.phases.forEach(p=>{p.grp=GS[p.id];});
+const ORDER=['est','prob','sol','op'];
+const LINKS=[
+ {a:['est','a25'],b:['prob','entend']},
+ {a:['prob','concep'],b:['sol','ideia']},
+ {a:['sol','refin'],b:['op','backlog']}];
+const RETURNS=[
+ {a:['prob','concl'],b:['est','a25']},
+ {a:['sol','concl'],b:['prob','valid']},
+ {a:['op','concl'],b:['sol','desenv']}];
+
+const TYPE={est:'Iniciativa',prob:'Problema',sol:'Hipótese de Solução',op:'Item'};
+const CARDS0=[
+ {id:'INI-01',lane:'est',title:'Iniciativa A',type:'Iniciativa',phase:'a50',sub:0,parent:null},
+ {id:'INI-02',lane:'est',title:'Iniciativa B',type:'Iniciativa',phase:'prior',sub:0,parent:null},
+ {id:'PRB-01',lane:'prob',title:'Problema 1',type:'Problema ou Oportunidade',phase:'expl',sub:0,alt:{phase:'constr',sub:1},parent:'INI-01'},
+ {id:'PRB-02',lane:'prob',title:'Problema 2',type:'Problema ou Oportunidade',phase:'prio',sub:0,alt:{phase:'analise',sub:0},parent:'INI-01'},
+ {id:'PRB-03',lane:'prob',title:'Problema 3',type:'Problema ou Oportunidade',phase:'entend',sub:0,alt:{phase:'entend',sub:0},parent:'INI-01'},
+ {id:'SOL-01',lane:'sol',title:'Hipótese de Solução 1',type:'Hipótese de Solução',phase:'desenv',sub:0,alt:{phase:'desenv',sub:1},parent:'PRB-01'},
+ {id:'SOL-02',lane:'sol',title:'Hipótese de Solução 2',type:'Hipótese de Solução',phase:'refin',sub:0,alt:{phase:'refin',sub:1},parent:'PRB-01'},
+ {id:'HU-01',lane:'op',title:'História de Usuário 1',type:'História de Usuário',phase:'testes',sub:1,parent:'SOL-01'},
+ {id:'HU-02',lane:'op',title:'História de Usuário 2',type:'História de Usuário',phase:'concl',sub:0,parent:'SOL-01'},
+ {id:'IT-01',lane:'op',title:'Item Técnico 1',type:'Item Técnico',phase:'review',sub:1,parent:'SOL-01'}
+];
+
+/* ---------- ESTADO ---------- */
+const ui={sol:'pad',open:{detail:false,journey:true,hier:false,trail:false},prob:'pad',op:'pol',sel:'HU-01',pin:null,tipo:''};
+let cards=JSON.parse(JSON.stringify(CARDS0));
+try{const o=JSON.parse(localStorage.getItem('fluxo-open')||'null');if(o)Object.assign(ui.open,o);}catch(e){}
+const saveOpen=()=>{try{localStorage.setItem('fluxo-open',JSON.stringify(ui.open));}catch(e){}};
+function applyPanels(){['detail','journey'].forEach(k=>{$('p-'+k).classList.toggle('closed',!ui.open[k]);document.querySelector(`.ph[data-tg="${k}"]`).setAttribute('aria-expanded',!!ui.open[k]);});}
+
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=id=>document.getElementById(id);
+const cardById=id=>cards.find(c=>c.id===id);
+const phasesOf=lk=>{
+  if(lk==='prob'){const ids=ui.prob==='pad'?PAD_IDS:CRE_IDS;return LANES.prob.phases.filter(p=>ids.includes(p.id)).map(p=>ui.prob==='pad'&&p.id==='entend'?{...p,name:'Em Entendimento'}:p);}
+  if(lk==='sol')return ui.sol==='pad'?LANES.sol.phasesPad:LANES.sol.phases;
+  if(lk==='op')return ui.op==='pol'?LANES.op.phases:LANES.op.phasesOT;
+  return LANES[lk].phases;};
+const exitOf=lk=>lk==='prob'?LANES.prob.exit:(lk==='op'?(ui.op==='ot'?LANES.op.exitOT:LANES.op.exit):null);
+const stepsOf=lk=>{const r=[];phasesOf(lk).forEach(p=>p.states.forEach((_,i)=>r.push({p:p.id,s:i})));return r;};
+const stepIdx=c=>stepsOf(c.lane).findIndex(x=>x.p===c.phase&&x.s===c.sub);
+const pctOf=c=>{const n=stepsOf(c.lane).length,i=stepIdx(c);return i<0?0:Math.round((i+1)/n*100);};
+const visible=c=>!(c.lane==='op'&&ui.op!=='pol');
+const kids=id=>cards.filter(c=>c.parent===id&&visible(c));
+function chainOf(id){
+  const me=cardById(id);if(!me)return[];
+  const up=[];let p=me.parent&&cardById(me.parent);while(p){up.unshift(p);p=p.parent&&cardById(p.parent);}
+  const down=[];const walk=i=>kids(i).forEach(k=>{down.push(k);walk(k.id);});walk(id);
+  return [...up,me,...down].filter(visible);}
+const phaseOfCard=c=>phasesOf(c.lane).find(p=>p.id===c.phase);
+const opFilter=()=>ui.op==='pol'&&ui.tipo;
+const appl=s=>!opFilter()||!s.tipos||s.tipos.split(', ').includes(ui.tipo);
+const phApplies=(lk,p)=>lk!=='op'||!opFilter()||p.states.some(appl);
+const subLabel=(p,s)=>{ if(!p||p.states.length<2)return''; return s===0?'fila':'em execução';};
+
+/* ---------- BOARD ---------- */
+function render(){
+  const chain=ui.sel?chainOf(ui.sel):[];
+  const inChain=new Set(chain.map(c=>c.id));
+  let h='<svg class="links" id="svg"></svg>';
+  ORDER.forEach(lk=>{
+    const L=LANES[lk],phs=phasesOf(lk),ex=exitOf(lk);
+    const here=chain.filter(c=>c.lane===lk);
+    const shade=ui.sel&&here.length===1?here[0]:null;
+    const si=shade?phs.findIndex(p=>p.id===shade.phase):-1;
+    const showExit=ex;
+    const hint = lk==='op'?(ui.op==='pol'?'Política por tipo de item. Use o filtro para ver só as etapas que se aplicam.':'Política de Trabalho Organizacional.'):lk==='est'?'Colunas do board e status da Iniciativa no Work Item.':lk==='sol'?(ui.sol==='pad'?'Colunas do Kanban padrão. Para Validação de Negócio a política não foi fornecida.':'Fluxo Crediamigo (política enviada).'):(lk==='prob'?(ui.prob==='pad'?'Colunas do Kanban e status da Solicitação.':'Fluxo do board de gestão do Crediamigo. O status da Solicitação está mapeado só para parte das etapas.'):'');
+    h+=`<section class="lane" data-lane="${lk}"><div class="lane-head"><button type="button" class="lane-chip" data-lanehead="${lk}" style="--c:var(--${lk})"><i></i>${esc(L.name)} <small>${esc(L.sub)}</small></button><span class="lane-hint">${esc(hint)}</span></div><div class="track">`;
+    const hasLbl=phs.some(p=>p.grp);let curGrp=null;
+    phs.forEach((p,i)=>{
+      if(p.grp!==curGrp||i===0){ if(i>0)h+='</div></div>'; curGrp=p.grp; h+=`<div class="grp"><div class="glabel${p.grp===UNM?' unm':''}${p.grp?'':' empty'}" style="--c:var(--${lk})">${esc(p.grp||'')}</div><div class="gtrack">`; }
+      const cs=cards.filter(c=>c.lane===lk&&visible(c)&&c.phase===p.id);
+      let cls='stage';
+      if(shade){cls+=i<si?' done':i===si?' cur':'';}
+      if(p.optional)cls+=' opt';
+      if(p.extra)cls+=' ext';
+      if(!phApplies(lk,p))cls+=' na';
+      if(ui.pin&&ui.pin.k==='stage'&&ui.pin.lane===lk&&ui.pin.id===p.id)cls+=' pinned';
+      const activeSub=shade&&i===si?shade.sub:-1;
+      const pips=p.states.length>1?`<span class="pips" aria-hidden="true">${p.states.map((_,j)=>`<b class="${activeSub===j?'on':''}"></b>`).join('')}</span>`:'';
+      const tag=p.extra?'<span class="tag">outros quadros</span>':p.optional?'<span class="tag">condicional</span>':'';
+      h+=`<div class="col${i===0?' first':''}"><div class="chev"><button type="button" class="${cls}" style="--c:var(--${lk})" data-lane="${lk}" data-phase="${p.id}"><span class="nm">${esc(p.name)}</span>${pips}${tag}</button></div><div class="cards">`;
+      cs.forEach(c=>{
+        const cl='chip'+(c.id===ui.sel?' sel':inChain.has(c.id)?' rel':ui.sel?' dim':'');
+        const sl=subLabel(p,c.sub);
+        h+=`<button type="button" class="${cl}" style="--c:var(--${c.lane})" data-card="${c.id}" id="chip-${c.id}" aria-label="${esc(c.id+' '+c.title)}">${esc(c.id)}${sl?`<em>${sl==='fila'?'fila':'exec.'}</em>`:''}</button>`;});
+      h+=`</div></div>`;});
+    if(phs.length)h+='</div></div>';
+    if(showExit){h+=`<div class="exit${hasLbl?' lbl':''}"><div class="chev"><button type="button" class="stage" style="--c:var(--${lk})" data-lane="${lk}" data-phase="${ex.id}" data-exit="1"><span class="nm">${esc(ex.name)}</span></button></div><div class="exit-lbl">a qualquer momento</div></div>`;}
+    h+=`</div></section>`;});
+  $('board').innerHTML=h;
+  renderDetail();renderJourney();applyPanels();
+  requestAnimationFrame(drawLinks);
+}
+
+function anchor(el,pos){
+  const b=$('board').getBoundingClientRect(),r=el.getBoundingClientRect();
+  return {x:r.left-b.left+r.width/2,y:(pos==='top'?r.top:r.bottom)-b.top};
+}
+function curve(x1,y1,x2,y2,attrs,arrowAtEnd=true){
+  const ym=(y1+y2)/2,d=Math.sign(y2-y1)||1;
+  let s=`<path d="M${x1},${y1} C${x1},${ym} ${x2},${ym} ${x2},${y2}" fill="none" ${attrs}/>`;
+  if(arrowAtEnd){const col=/stroke="([^"]+)"/.exec(attrs)[1];
+    s+=`<path d="M${x2-4.5},${y2-d*8} L${x2+4.5},${y2-d*8} L${x2},${y2} Z" fill="${col}" ${/opacity="([^"]+)"/.test(attrs)?`opacity="${/opacity="([^"]+)"/.exec(attrs)[1]}"`:''}/>`;}
+  return s;}
+function drawLinks(){
+  const svg=$('svg');if(!svg)return;
+  const sel=!!ui.sel;
+  const ph=(l,p)=>document.querySelector(`.stage[data-lane="${l}"][data-phase="${(l==='prob'&&ui.prob==='pad'&&(p==='concep'||p==='valid'))?'expl':p}"]`);
+  let out='';
+  const base=sel?.35:.75;
+  LINKS.forEach(({a,b})=>{
+    if(a[0]==='op'||b[0]==='op'){ if(ui.op!=='pol')return; }
+    const ea=ph(...a),eb=ph(...b);if(!ea||!eb)return;
+    const p1=anchor(ea,'bottom'),p2=anchor(eb,'top');
+    out+=curve(p1.x-7,p1.y,p2.x-7,p2.y,`stroke="var(--muted)" stroke-width="1.8" opacity="${base}"`);});
+  RETURNS.forEach(({a,b})=>{
+    if(a[0]==='op'&&ui.op!=='pol')return;
+    const ea=ph(...a),eb=ph(...b);if(!ea||!eb)return;
+    const p1=anchor(ea,'top'),p2=anchor(eb,'bottom');
+    out+=curve(p1.x+7,p1.y,p2.x+7,p2.y,`stroke="var(--muted)" stroke-width="1.8" stroke-dasharray="5 4" opacity="${base}"`);});
+  if(sel){
+    chainOf(ui.sel).forEach(c=>{
+      if(!c.parent)return;const p=cardById(c.parent);if(!p||!visible(p))return;
+      const ea=$('chip-'+p.id),eb=$('chip-'+c.id);if(!ea||!eb)return;
+      const p1=anchor(ea,'bottom'),p2=anchor(eb,'top');
+      out+=curve(p1.x,p1.y,p2.x,p2.y,`stroke="var(--${c.lane})" stroke-width="3" opacity="1"`);});}
+  svg.innerHTML=out;
+}
+
+/* ---------- CONTEÚDO DE POLÍTICA ---------- */
+function fieldsHTML(s,full){
+  let h='<dl style="margin:0">';
+  const F=(k,v)=>{ if(v) h+=`<div class="f"><dt>${k}: </dt><dd>${esc(v)}</dd></div>`; };
+  F('Status da Iniciativa (Work Item)',s.status);
+  F('Racional do mapeamento',s.rac);
+  F('Status da Solicitação',s.sts);
+  F('Objetivo',s.obj);
+  if(full)F('Atividades',s.atv);
+  F(s.sug?'Entrada sugerida':'Entrada',s.ent);
+  F(s.sug?'Saída sugerida':'Saída',s.sai);
+  if(full)F('Envolvidos',s.env);
+  if(full)F('Aplica-se a',s.tipos);
+  return h+'</dl>';}
+function stageHTML(lk,p,full){
+  const L=LANES[lk];
+  const isExit=p.id==='descart';
+  let h=`<h3><span class="dot" style="background:var(--${lk})"></span>${esc(p.name)}${p.extra?'<span class="bdg ex">outros quadros</span>':''}${p.optional?'<span class="bdg ex">condicional</span>':''}${isExit?'<span class="bdg">qualquer momento</span>':''}</h3>`;
+  h+=`<div style="font-size:12px;color:var(--muted);margin:-2px 0 8px">${esc(L.name)} · ${esc(L.sub)}</div>`;
+  const has=p.states.some(s=>s.obj||s.ent||s.rac);
+  if(!has){
+    h+=`<p class="nopol">Não tenho dados suficientes sobre a política desta etapa (objetivo, entrada e saída) no contexto fornecido.</p>`;
+  }else{
+    p.states.forEach(s=>{
+      const kind=s.name.startsWith('Aguardando')?'Fila · Aguardando':s.name.startsWith('Em ')?'Em execução':'';
+      h+=`<div class="st">${kind?`<div class="kind">${kind}</div>`:''}<div class="sn">${esc(s.name)}${lk==='op'&&!appl(s)?` <span class="bdg">não se aplica a ${esc(ui.tipo)}</span>`:''}</div>${fieldsHTML(s,full)}${full&&s.nota?`<div class="note">${esc(s.nota)}</div>`:''}</div>`;});
+  }
+  if(p.note)h+=`<div class="note">${esc(p.note)}</div>`;
+  if(lk==='prob'&&p.grp===UNM)h+=`<div class="note">Não tenho dados suficientes sobre o status da Solicitação desta etapa no contexto fornecido. O mapeamento recebido cobre só as etapas do Processo-Ágil.</div>`;
+  if(full&&lk==='prob'&&p.states.some(x=>x.sts&&x.sts.includes('*')))h+=`<div class="note">* O asterisco vem da figura recebida e não tem explicação no material.</div>`;
+  if(full&&lk==='est')h+=`<div class="note">Objetivo, entrada e saída desta etapa não foram fornecidos. O mapeamento vem da tabela Coluna do Quadro × Status da Iniciativa.</div>`;
+  const cs=cards.filter(c=>c.lane===lk&&visible(c)&&c.phase===p.id);
+  if(cs.length)h+=`<div class="here">Cards aqui: ${cs.map(c=>`<b>${esc(c.id)}</b>${subLabel(p,c.sub)?` (${subLabel(p,c.sub)})`:''}`).join(', ')}</div>`;
+  if(full){
+    if(lk==='prob')h+=`<div class="note">${esc(ui.prob==='pad'?LANES.prob.padNote:LANES.prob.flowNote)}</div>`;
+    if(lk==='op'&&ui.op==='ot')h+=`<div class="note">${esc(LANES.op.noteOT)}</div>`;}
+  return h;}
+function laneHTML(lk){
+  const L=LANES[lk];
+  let h=`<h3><span class="dot" style="background:var(--${lk})"></span>${esc(L.name)} <span style="font-weight:500;color:var(--muted);font-size:13px">${esc(L.sub)}</span></h3><dl class="defs" style="margin:0">`;
+  L.defs.forEach(([k,v])=>{h+=`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`;});
+  return h+'</dl>';}
+function findPhase(lk,id){const p=phasesOf(lk).find(x=>x.id===id);if(p)return p;const e=exitOf(lk);return e&&e.id===id?e:null;}
+
+function renderDetail(){
+  const el=$('detail');
+  if(ui.pin){
+    let body='';
+    if(ui.pin.k==='stage'){const p=findPhase(ui.pin.lane,ui.pin.id);if(p)body=stageHTML(ui.pin.lane,p,true);}
+    else if(ui.pin.k==='lane')body=laneHTML(ui.pin.lane);
+    if(body){$('t-detail').textContent='Política (fixada)';
+    el.innerHTML=`${body}<div style="margin-top:10px"><button type="button" class="btn" id="unpin">Soltar</button></div>`;return;}
+  }
+  $('t-detail').textContent='Como ler';
+  el.innerHTML=`<div class="how"><ul>
+   <li><b>Passe o cursor</b> numa etapa para ver objetivo, entrada e saída conforme a política.</li>
+   <li><b>Clique numa etapa</b> ou no nome do nível para fixar o detalhe completo aqui.</li>
+   <li><b>Clique num card</b> para destacar sua cadeia (Iniciativa, Problema, Solução, Item) e ver a etapa atual de cada um.</li>
+   <li>Cada etapa com <b>fila e execução</b> mostra dois pontos: o vazado é Aguardando, o cheio é Em execução.</li></ul></div>`;
+}
+
+/* ---------- JORNADA ---------- */
+function renderJourney(){
+  const el=$('journey');const c=ui.sel&&cardById(ui.sel);
+  if(!c||!visible(c)){$('t-journey').textContent='Jornada do card';
+  el.innerHTML=`<p class="nopol">Selecione um card no quadro.${ui.op==='ot'?' Os cards de exemplo do Operacional pertencem ao fluxo por política.':''}</p>`;return;}
+  const chain=chainOf(c.id);
+  const steps=stepsOf(c.lane),i=stepIdx(c);
+  $('t-journey').textContent='Jornada do card · '+c.id;
+  let h=`<h3><span class="dot" style="background:var(--${c.lane})"></span><span style="font-family:var(--mono);font-weight:500">${esc(c.id)}</span> ${esc(c.title)}<span class="bdg">${esc(c.type)}</span><span class="bdg ex">exemplo</span></h3>`;
+  h+=`<div class="btns"><button type="button" class="btn" id="back" ${i<=0?'disabled':''}>◀ Voltar etapa</button><button type="button" class="btn pri" id="next" ${i>=steps.length-1?'disabled':''}>Avançar etapa ▶</button></div>`;
+  const ks=kids(c.id);
+  if(ks.length){const done=ks.filter(k=>k.phase==='concl').length;h+=`<div class="roll"><b>${done} de ${ks.length}</b> itens vinculados concluídos (${esc(LANES[ks[0].lane].name==='Tático'?(ks[0].lane==='prob'?'Problemas':'Hipóteses de Solução'):'itens operacionais')}).</div>`;}
+  h+=`<div class="sec${ui.open.hier?'':' closed'}"><button type="button" class="sh" data-tg="hier" aria-expanded="${!!ui.open.hier}"><span>Posição em cada nível</span><i class="car"></i></button><div class="sb"><ul class="hier">`;
+  chain.forEach(x=>{
+    const p=phaseOfCard(x),sl=subLabel(p,x.sub);
+    const nm=p?p.states[Math.min(x.sub,p.states.length-1)].name:x.phase;
+    h+=`<li><button type="button" class="hrow${x.id===c.id?' me':''}" style="--c:var(--${x.lane})" data-pick="${x.id}"><div class="t1"><span class="id">${esc(x.id)}</span><span class="tt">${esc(x.title)}</span></div><div class="t2">${esc(LANES[x.lane].name)}${x.lane==='prob'?' · Problema':x.lane==='sol'?' · Solução':''} · etapa <b>${esc(nm)}</b></div><div style="display:flex;gap:8px;align-items:center"><div class="bar" style="flex:1"><i style="width:${pctOf(x)}%"></i></div><span class="pct">${pctOf(x)}%</span></div></button></li>`;});
+  h+=`</ul></div></div><div class="sec${ui.open.trail?'':' closed'}"><button type="button" class="sh" data-tg="trail" aria-expanded="${!!ui.open.trail}"><span>Trilha no nível ${esc(LANES[c.lane].name)}${c.lane==='prob'?' (Problema)':c.lane==='sol'?' (Solução)':''}</span><i class="car"></i></button><div class="sb"><ol class="trail">`;
+  phasesOf(c.lane).forEach(p=>{
+    const pi=steps.findIndex(x=>x.p===p.id),pj=steps.map((x,k)=>x.p===p.id?k:-1).filter(k=>k>=0).pop();
+    let cls='fut',mk='';
+    if(pj<i){cls='done';mk='✓';}
+    else if(pi<=i&&i<=pj){cls='cur';mk='●';}
+    const sub=cls==='cur'&&p.states.length>1?`<small>${esc(p.states[c.sub].name)}</small>`:'';
+    h+=`<li class="${cls}" style="--c:var(--${c.lane})"><span class="m">${mk}</span><span>${esc(p.name)}${sub}</span></li>`;});
+  h+='</ol></div></div>';
+  el.innerHTML=h;
+}
+
+/* ---------- TOOLTIP ---------- */
+const tip=$('tip');
+function showTip(html,x,y,rect){
+  tip.innerHTML=html;tip.classList.add('on');
+  const w=tip.offsetWidth,hh=tip.offsetHeight,vw=innerWidth,vh=innerHeight;
+  let px,py;
+  if(rect){px=rect.left;py=rect.bottom+10;}else{px=x+16;py=y+18;}
+  if(px+w>vw-12)px=vw-w-12; if(px<12)px=12;
+  if(py+hh>vh-12){py=(rect?rect.top:y)-hh-12; if(py<12)py=Math.max(12,vh-hh-12);}
+  tip.style.left=px+'px';tip.style.top=py+'px';}
+function hideTip(){tip.classList.remove('on');}
+function tipFor(t){
+  if(t.dataset.phase){const p=findPhase(t.dataset.lane,t.dataset.phase);if(p)return stageHTML(t.dataset.lane,p,false)+'<div class="hint">Clique para fixar o detalhe completo no painel.</div>';}
+  if(t.dataset.lanehead){return laneHTML(t.dataset.lanehead)+'<div class="hint">Clique para fixar no painel.</div>';}
+  if(t.dataset.card){const c=cardById(t.dataset.card),p=phaseOfCard(c);const nm=p?p.states[Math.min(c.sub,p.states.length-1)].name:c.phase;return `<div class="th"><span class="dot" style="background:var(--${c.lane})"></span><b>${esc(c.id)} · ${esc(c.title)}</b></div><div>Etapa: <b>${esc(nm)}</b> · ${pctOf(c)}% do fluxo do nível</div><div class="hint">Clique para ver a jornada.</div>`;}
+  return null;}
+const board=$('board');
+board.addEventListener('mousemove',e=>{
+  const t=e.target.closest('[data-phase],[data-lanehead],[data-card]');
+  if(!t){hideTip();return;}
+  const html=tipFor(t);if(html)showTip(html,e.clientX,e.clientY);});
+board.addEventListener('mouseleave',hideTip);
+board.addEventListener('focusin',e=>{
+  const t=e.target.closest('[data-phase],[data-lanehead],[data-card]');if(!t)return;
+  const html=tipFor(t);if(html)showTip(html,0,0,t.getBoundingClientRect());});
+board.addEventListener('focusout',hideTip);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){hideTip();}});
+document.querySelector('.boardbox').addEventListener('scroll',hideTip);
+
+/* ---------- AÇÕES ---------- */
+board.addEventListener('click',e=>{
+  const ch=e.target.closest('[data-card]');
+  if(ch){ui.sel=ch.dataset.card===ui.sel?null:ch.dataset.card;ui.open.journey=true;render();return;}
+  const st=e.target.closest('[data-phase]');
+  if(st){const same=ui.pin&&ui.pin.k==='stage'&&ui.pin.lane===st.dataset.lane&&ui.pin.id===st.dataset.phase;ui.pin=same?null:{k:'stage',lane:st.dataset.lane,id:st.dataset.phase};if(!same)ui.open.detail=true;render();return;}
+  const lh=e.target.closest('[data-lanehead]');
+  if(lh){const same=ui.pin&&ui.pin.k==='lane'&&ui.pin.lane===lh.dataset.lanehead;ui.pin=same?null:{k:'lane',lane:lh.dataset.lanehead};if(!same)ui.open.detail=true;render();}
+});
+document.querySelector('aside.side').addEventListener('click',e=>{const t=e.target.closest('[data-tg]');if(!t)return;const k=t.dataset.tg;ui.open[k]=!ui.open[k];saveOpen();if(k==='detail'||k==='journey')applyPanels();else renderJourney();});
+$('detail').addEventListener('click',e=>{if(e.target.id==='unpin'){ui.pin=null;render();}});
+$('journey').addEventListener('click',e=>{
+  const pk=e.target.closest('[data-pick]');
+  if(pk){ui.sel=pk.dataset.pick;render();return;}
+  const c=ui.sel&&cardById(ui.sel);if(!c)return;
+  const move=d=>{const s=stepsOf(c.lane),i=stepIdx(c),n=s[i+d];if(n){c.phase=n.p;c.sub=n.s;render();}};
+  if(e.target.id==='next')move(1);
+  if(e.target.id==='back')move(-1);
+});
+function setMode(lane,m){
+  if(ui[lane]===m)return;
+  cards.filter(c=>c.lane===lane&&c.alt).forEach(c=>{const a=c.alt;c.alt={phase:c.phase,sub:c.sub};c.phase=a.phase;c.sub=a.sub;});
+  ui[lane]=m;const k=lane==='prob'?'pr':'so';
+  $(k+'pad').setAttribute('aria-pressed',m==='pad');$(k+'cre').setAttribute('aria-pressed',m==='cre');
+  if(ui.pin&&ui.pin.k==='stage'&&ui.pin.lane===lane&&!findPhase(lane,ui.pin.id))ui.pin=null;
+  render();}
+$('prpad').addEventListener('click',()=>setMode('prob','pad'));
+$('prcre').addEventListener('click',()=>setMode('prob','cre'));
+$('sopad').addEventListener('click',()=>setMode('sol','pad'));
+$('socre').addEventListener('click',()=>setMode('sol','cre'));
+function setOp(m){ui.op=m;$('opfig').setAttribute('aria-pressed',m==='pol');$('opot').setAttribute('aria-pressed',m==='ot');
+  if(ui.sel){const c=cardById(ui.sel);if(c&&!visible(c))ui.sel=c.parent;}
+  if(ui.pin&&ui.pin.k==='stage'&&ui.pin.lane==='op'&&!findPhase('op',ui.pin.id))ui.pin=null;
+  render();}
+$('tipo').addEventListener('change',e=>{ui.tipo=e.target.value;render();});
+$('opfig').addEventListener('click',()=>setOp('pol'));
+$('opot').addEventListener('click',()=>setOp('ot'));
+$('reset').addEventListener('click',()=>{cards=JSON.parse(JSON.stringify(CARDS0));ui.prob='pad';ui.sol='pad';['prpad','sopad'].forEach(i=>$(i).setAttribute('aria-pressed',true));['prcre','socre'].forEach(i=>$(i).setAttribute('aria-pressed',false));ui.sel='HU-01';ui.pin=null;render();});
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(drawLinks,80);});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawLinks);
+render();
+</script>
+</body>
+</html>
