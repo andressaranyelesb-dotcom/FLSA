@@ -64,7 +64,7 @@ header.top p{margin:0;color:var(--muted);max-width:62ch}
 .lane-chip{--c:var(--est);display:inline-flex;align-items:center;gap:8px;border:1px solid color-mix(in srgb,var(--c) 45%,var(--surface));background:color-mix(in srgb,var(--c) 12%,var(--surface));color:var(--ink);border-radius:8px;padding:5px 11px 5px 9px;font-weight:700;font-size:15px}
 .lane-chip i{width:10px;height:10px;border-radius:50%;background:var(--c);display:inline-block}
 .lane-chip small{font-weight:500;color:var(--muted);font-size:12px}
-.lane-hint{font-size:12px;color:var(--muted);background:var(--surface);padding:2px 6px;border-radius:4px}
+.lane-hint{font-size:12px;color:var(--muted)}
 .track{display:flex;align-items:flex-start}
 .col{display:flex;flex-direction:column;width:118px;flex:none;margin-left:-8px}
 .col.first{margin-left:0}
@@ -91,8 +91,7 @@ header.top p{margin:0;color:var(--muted);max-width:62ch}
 .gtrack{display:flex}
 .glabel{font-size:10px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--muted);border-bottom:2px solid var(--c);margin:0 10px 6px 0;padding-bottom:2px;line-height:1.15;height:36px;overflow:hidden;display:flex;align-items:flex-end;width:0;min-width:calc(100% - 10px)}
 .stage.na{opacity:.3}
-.chev:has(.stage.hit){filter:drop-shadow(1.5px 0 0 var(--c)) drop-shadow(-1.5px 0 0 var(--c)) drop-shadow(0 1.5px 0 var(--c)) drop-shadow(0 -1.5px 0 var(--c))}
-.glabel{padding:3px 6px 2px;border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--c) 14%,var(--surface))}
+.glabel{padding:3px 6px 2px;border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--c) 14%,transparent)}
 .glabel.unm{background:transparent;border-bottom-style:dashed;font-style:italic;font-weight:500}
 .exit.lbl{margin-top:42px}
 .glabel.empty{visibility:hidden}
@@ -221,7 +220,7 @@ footer ul{margin:4px 0 0;padding-left:18px}
       <li>Os nomes das etapas de Problema e de Solução seguem o texto de política; a figura oficial usa rótulos resumidos (por exemplo, Pool de Ideias corresponde a Ideia).</li>
       <li>Os vínculos entre níveis são: Iniciativa em andamento desdobra Problemas; Concepção da Solução gera Hipóteses de Solução; Refinamento quebra a Feature em itens operacionais. O retorno é o inverso: itens concluídos consolidam a Solução, a Solução concluída alimenta a Validação do Problema e o Problema concluído consolida a Iniciativa.</li>
       <li>Estratégico: as etapas são as colunas do board, agrupadas pelo status da Iniciativa no Work Item, com o racional enviado. Objetivo, entrada e saída por etapa não foram fornecidos. O status de Em Análise chegou truncado ("MAKE OR BUY ("). Os vínculos com Problemas partem de Em Andamento 25, onde a execução começa; essa escolha é minha.</li>
-      <li>Problema: a Org única tem as 8 colunas do Kanban, com as faixas de status da Solicitação do mapeamento recebido (o asterisco veio da figura, sem explicação). O Crediamigo (16 etapas) fica na alternância do topo; nele o status só está mapeado para Ideia, Entendimento e Concluído. O status da Solicitação da Solução não foi fornecido. Os vínculos com Solução partem de Em Exploração na Org única e de Concepção da solução no fluxo Crediamigo.</li>
+      <li>Problema: a Org única tem as 8 colunas do Kanban, com as faixas de status da Solicitação do mapeamento recebido (o asterisco veio da figura, sem explicação). O fluxo Crediamigo de 16 etapas fica na alternância ao lado; nele o status só está mapeado para Ideia, Entendimento e Concluído. O status da Solicitação da Solução não foi fornecido. Os vínculos com Solução partem de Em Exploração no Kanban padrão e de Concepção da solução no fluxo Crediamigo.</li>
       <li>Solução: a Org única usa as colunas enviadas, agrupadas em Ideia, Prototipação, Viabilidade Técnica, Refinamento, Em Andamento e Validação da Solução. Para Aguardando e Em Validação de Negócio não foi fornecida política. O indicador 0/5 que acompanha cada coluna não foi explicado e não foi incluído. A versão Crediamigo (alternada pelo mesmo botão dos dois níveis) mantém o fluxo da política enviada anteriormente e reaproveita os mesmos cabeçalhos de faixa (inferência minha, para manter o layout igual).</li>
       <li>Operacional: o fluxo segue a política enviada, em 16 etapas agrupadas em Upstream, Abastecimento, Downstream, Homologação do negócio, Segurança, Produção e Terminais. Correspondência com a figura: Priorizado = Abastecimento, Em Code Review = Revisão de código, Em teste = Execução de testes, Publicar em HML = Deploy em homologação, Aceite PO = Homologação, Publicar em produção = Deploy em produção.</li>
     </ul>
@@ -489,19 +488,18 @@ function render(){
       if(p.optional)cls+=' opt';
       if(p.extra)cls+=' ext';
       if(!phApplies(lk,p))cls+=' na';
-      if(chain.some(c=>c.lane===lk&&c.phase===p.id&&visible(c)))cls+=' hit';
       if(ui.pin&&ui.pin.k==='stage'&&ui.pin.lane===lk&&ui.pin.id===p.id)cls+=' pinned';
       const activeSub=shade&&i===si?shade.sub:-1;
       const pips=p.states.length>1?`<span class="pips" aria-hidden="true">${p.states.map((_,j)=>`<b class="${activeSub===j?'on':''}"></b>`).join('')}</span>`:'';
       const tag=p.extra?'<span class="tag">outros quadros</span>':p.optional?'<span class="tag">condicional</span>':'';
-      h+=`<div class="col${i===0?' first':''}"><div class="chev" style="--c:var(--${lk})"><button type="button" class="${cls}" style="--c:var(--${lk})" data-lane="${lk}" data-phase="${p.id}"><span class="nm">${esc(p.name)}</span>${pips}${tag}</button></div><div class="cards">`;
+      h+=`<div class="col${i===0?' first':''}"><div class="chev"><button type="button" class="${cls}" style="--c:var(--${lk})" data-lane="${lk}" data-phase="${p.id}"><span class="nm">${esc(p.name)}</span>${pips}${tag}</button></div><div class="cards">`;
       cs.forEach(c=>{
         const cl='chip'+(c.id===ui.sel?' sel':inChain.has(c.id)?' rel':ui.sel?' dim':'');
         const sl=subLabel(p,c.sub);
         h+=`<button type="button" class="${cl}" style="--c:var(--${c.lane})" data-card="${c.id}" id="chip-${c.id}" aria-label="${esc(c.id+' '+c.title)}">${esc(c.id)}${sl?`<em>${sl==='fila'?'fila':'exec.'}</em>`:''}</button>`;});
       h+=`</div></div>`;});
     if(phs.length)h+='</div></div>';
-    if(showExit){h+=`<div class="exit${hasLbl?' lbl':''}"><div class="chev" style="--c:var(--${lk})"><button type="button" class="stage" style="--c:var(--${lk})" data-lane="${lk}" data-phase="${ex.id}" data-exit="1"><span class="nm">${esc(ex.name)}</span></button></div><div class="exit-lbl">a qualquer momento</div></div>`;}
+    if(showExit){h+=`<div class="exit${hasLbl?' lbl':''}"><div class="chev"><button type="button" class="stage" style="--c:var(--${lk})" data-lane="${lk}" data-phase="${ex.id}" data-exit="1"><span class="nm">${esc(ex.name)}</span></button></div><div class="exit-lbl">a qualquer momento</div></div>`;}
     h+=`</div></section>`;});
   $('board').innerHTML=h;
   renderDetail();renderJourney();applyPanels();
@@ -524,12 +522,12 @@ function drawLinks(){
   const ph=(l,p)=>document.querySelector(`.stage[data-lane="${l}"][data-phase="${(l==='prob'&&ui.prob==='pad'&&(p==='concep'||p==='valid'))?'expl':p}"]`);
   let out='';
   const base=sel?.35:.75;
-  if(!sel)LINKS.forEach(({a,b})=>{
+  LINKS.forEach(({a,b})=>{
     if(a[0]==='op'||b[0]==='op'){ if(ui.op!=='pol')return; }
     const ea=ph(...a),eb=ph(...b);if(!ea||!eb)return;
     const p1=anchor(ea,'bottom'),p2=anchor(eb,'top');
     out+=curve(p1.x-7,p1.y,p2.x-7,p2.y,`stroke="var(--muted)" stroke-width="1.8" opacity="${base}"`);});
-  if(!sel)RETURNS.forEach(({a,b})=>{
+  RETURNS.forEach(({a,b})=>{
     if(a[0]==='op'&&ui.op!=='pol')return;
     const ea=ph(...a),eb=ph(...b);if(!ea||!eb)return;
     const p1=anchor(ea,'top'),p2=anchor(eb,'bottom');
@@ -538,9 +536,8 @@ function drawLinks(){
     chainOf(ui.sel).forEach(c=>{
       if(!c.parent)return;const p=cardById(c.parent);if(!p||!visible(p))return;
       const ea=$('chip-'+p.id),eb=$('chip-'+c.id);if(!ea||!eb)return;
-      const grp=eb.closest('.grp'),bx=$('board').getBoundingClientRect();
-      const p1=anchor(ea,'bottom'),p2={x:anchor(eb,'top').x,y:grp.getBoundingClientRect().top-bx.top-3};
-      out+=curve(p1.x,p1.y+2,p2.x,p2.y,`stroke="var(--${c.lane})" stroke-width="2.2" stroke-linecap="round" opacity="1"`);});}
+      const p1=anchor(ea,'bottom'),p2=anchor(eb,'top');
+      out+=curve(p1.x,p1.y,p2.x,p2.y,`stroke="var(--${c.lane})" stroke-width="3" opacity="1"`);});}
   svg.innerHTML=out;
 }
 
