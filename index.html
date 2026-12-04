@@ -10,6 +10,7 @@
 /* Layout: quatro faixas empilhadas (Estratégico > Problema > Solução > Operacional) com conectores entre elas; painel lateral para política e jornada do card. */
 :root{
   --bg:#f5f3f1; --surface:#ffffff; --ink:#1e1a20; --muted:#686069; --line:#e2dcd8; --soft:#efebe8;
+  --link:#3f3a45;
   --s-new:#2f6fc4; --s-wait:#a8700a; --s-run:#6d4fc2; --s-done:#2a8250;
   --est:#a31a3d; --prob:#b04a06; --sol:#6d3fc0; --op:#0e6ba8; --on:#ffffff; --focus:#1e1a20;
   --font:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
@@ -18,6 +19,7 @@
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     --bg:#16131a; --surface:#221e27; --ink:#f2eef4; --muted:#a8a0ab; --line:#393140; --soft:#2b2531;
+    --link:#d2cad6;
     --s-new:#6aa5f0; --s-wait:#e7b04c; --s-run:#b49cf5; --s-done:#5fcb8e;
     --est:#e8628a; --prob:#f29445; --sol:#ab8df2; --op:#4eaee6; --on:#14101a; --focus:#f2eef4;
     color-scheme:dark;
@@ -25,6 +27,7 @@
 }
 :root[data-theme="dark"]{
   --bg:#16131a; --surface:#221e27; --ink:#f2eef4; --muted:#a8a0ab; --line:#393140; --soft:#2b2531;
+  --link:#d2cad6;
   --s-new:#6aa5f0; --s-wait:#e7b04c; --s-run:#b49cf5; --s-done:#5fcb8e;
   --est:#e8628a; --prob:#f29445; --sol:#ab8df2; --op:#4eaee6; --on:#14101a; --focus:#f2eef4;
   color-scheme:dark;
@@ -50,7 +53,7 @@ header.top p{margin:0;color:var(--muted);max-width:62ch}
 .sw.done{background:color-mix(in srgb,var(--sol) 28%,var(--surface))}
 .sw.cur{background:var(--sol)}
 .sw.fut{background:var(--soft);border:1px solid var(--line)}
-.ln{width:26px;height:0;border-top:2px solid var(--muted);display:inline-block}
+.ln{width:26px;height:0;border-top:2px solid var(--link);display:inline-block;flex:none}
 .ln.d{border-top-style:dashed}
 .notice{font-size:12.5px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--prob);border-radius:6px;padding:8px 12px;margin:0 0 14px;color:var(--muted)}
 .notice b{color:var(--ink)}
@@ -129,6 +132,12 @@ aside.side .pb{max-height:34vh;overflow-y:auto;padding-right:4px}
 .sec .sb{margin-top:8px}
 .sec.closed .sb{display:none}
 .sec.closed{margin-bottom:0}
+.linkleg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:6px 28px}
+.linkleg-grid h3{font-size:13px;margin:0 0 6px}
+.linkleg-grid ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.linkleg-grid li{display:flex;gap:10px;align-items:baseline;font-size:13px}
+.linkleg-grid li .ln{position:relative;top:-3px}
+.linkleg-foot{margin:10px 0 0;font-size:12px;color:var(--muted)}
 .how li{margin:0 0 6px}
 .how ul{padding-left:18px;margin:0}
 .st{border-top:1px solid var(--line);padding-top:9px;margin-top:9px}
@@ -208,6 +217,7 @@ footer ul{margin:4px 0 0;padding-left:18px}
 
   <div class="layout">
     <div class="boardbox"><div class="board" id="board"></div></div>
+    <section class="panel" id="linkleg" aria-label="Legenda das ligações entre níveis"></section>
     <aside class="side">
       <section class="panel" id="p-detail"><button type="button" class="ph" data-tg="detail" aria-expanded="true"><span id="t-detail">Como ler</span><i class="car"></i></button><div class="pb" id="detail"></div></section>
       <section class="panel" id="p-journey"><button type="button" class="ph" data-tg="journey" aria-expanded="true"><span id="t-journey">Jornada do card</span><i class="car"></i></button><div class="pb" id="journey"></div></section>
@@ -466,6 +476,14 @@ const appl=s=>!opFilter()||!s.tipos||s.tipos.split(', ').includes(ui.tipo);
 const phApplies=(lk,p)=>lk!=='op'||!opFilter()||p.states.some(appl);
 const subLabel=(p,s)=>{ if(!p||p.states.length<2)return''; return s===0?'fila':'em execução';};
 
+/* ---------- LEGENDA DAS LIGAÇÕES ---------- */
+const LV={est:'Estratégico',prob:'Problema',sol:'Solução',op:'Operacional'};
+function phName(lane,id){const m=(lane==='prob'&&ui.prob==='pad'&&(id==='concep'||id==='valid'))?'expl':id;const p=phasesOf(lane).find(x=>x.id===m);return p?p.name:id;}
+function renderLinkLegend(){
+  const down=LINKS.map(({a,b})=>`<li><i class="ln"></i><span>No nível <b>${LV[a[0]]}</b>, ao chegar em <b>${esc(phName(...a))}</b>, deve-se iniciar o trabalho no nível <b>${LV[b[0]]}</b>, na etapa <b>${esc(phName(...b))}</b>.</span></li>`).join('');
+  const up=RETURNS.map(({a,b})=>`<li><i class="ln d"></i><span>Os cards do nível <b>${LV[a[0]]}</b> que chegam em <b>${esc(phName(...a))}</b> fazem o nível <b>${LV[b[0]]}</b> consolidar o andamento em <b>${esc(phName(...b))}</b>.</span></li>`).join('');
+  $('linkleg').innerHTML=`<h2>Como o trabalho desce e sobe entre os níveis</h2><div class="linkleg-grid"><div><h3>Linha contínua: o trabalho desce</h3><ul>${down}</ul></div><div><h3>Linha tracejada: o andamento sobe</h3><ul>${up}</ul></div></div><p class="linkleg-foot">Os pontos de ligação são premissas de leitura (veja o rodapé). Ao clicar num card, as linhas coloridas mostram o caminho real dele.</p>`;
+}
 /* ---------- BOARD ---------- */
 function render(){
   const chain=ui.sel?chainOf(ui.sel):[];
@@ -502,7 +520,7 @@ function render(){
     if(showExit){h+=`<div class="exit${hasLbl?' lbl':''}"><div class="chev"><button type="button" class="stage" style="--c:var(--${lk})" data-lane="${lk}" data-phase="${ex.id}" data-exit="1"><span class="nm">${esc(ex.name)}</span></button></div><div class="exit-lbl">a qualquer momento</div></div>`;}
     h+=`</div></section>`;});
   $('board').innerHTML=h;
-  renderDetail();renderJourney();applyPanels();
+  renderDetail();renderJourney();applyPanels();renderLinkLegend();
   requestAnimationFrame(drawLinks);
 }
 
@@ -521,17 +539,17 @@ function drawLinks(){
   const sel=!!ui.sel;
   const ph=(l,p)=>document.querySelector(`.stage[data-lane="${l}"][data-phase="${(l==='prob'&&ui.prob==='pad'&&(p==='concep'||p==='valid'))?'expl':p}"]`);
   let out='';
-  const base=sel?.35:.75;
+  const base=sel?.55:1;
   LINKS.forEach(({a,b})=>{
     if(a[0]==='op'||b[0]==='op'){ if(ui.op!=='pol')return; }
     const ea=ph(...a),eb=ph(...b);if(!ea||!eb)return;
     const p1=anchor(ea,'bottom'),p2=anchor(eb,'top');
-    out+=curve(p1.x-7,p1.y,p2.x-7,p2.y,`stroke="var(--muted)" stroke-width="1.8" opacity="${base}"`);});
+    out+=curve(p1.x-7,p1.y,p2.x-7,p2.y,`stroke="var(--link)" stroke-width="2" opacity="${base}"`);});
   RETURNS.forEach(({a,b})=>{
     if(a[0]==='op'&&ui.op!=='pol')return;
     const ea=ph(...a),eb=ph(...b);if(!ea||!eb)return;
     const p1=anchor(ea,'top'),p2=anchor(eb,'bottom');
-    out+=curve(p1.x+7,p1.y,p2.x+7,p2.y,`stroke="var(--muted)" stroke-width="1.8" stroke-dasharray="5 4" opacity="${base}"`);});
+    out+=curve(p1.x+7,p1.y,p2.x+7,p2.y,`stroke="var(--link)" stroke-width="2" stroke-dasharray="6 4" opacity="${base}"`);});
   if(sel){
     chainOf(ui.sel).forEach(c=>{
       if(!c.parent)return;const p=cardById(c.parent);if(!p||!visible(p))return;
