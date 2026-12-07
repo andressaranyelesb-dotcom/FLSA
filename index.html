@@ -185,11 +185,9 @@ aside.side .pb{max-height:34vh;overflow-y:auto;padding-right:4px}
 body.flowon .wrap{padding-bottom:190px}
 .flowing .stage:not(.fx){opacity:.5}
 .stage.flow-dst{scroll-margin-bottom:200px}
-.chev:has(.stage.flow-src){filter:drop-shadow(2.5px 0 0 var(--ink)) drop-shadow(-2.5px 0 0 var(--ink)) drop-shadow(0 2.5px 0 var(--ink)) drop-shadow(0 -2.5px 0 var(--ink))}
-.chev:has(.stage.flow-dst){filter:drop-shadow(2.5px 0 0 var(--c)) drop-shadow(-2.5px 0 0 var(--c)) drop-shadow(0 2.5px 0 var(--c)) drop-shadow(0 -2.5px 0 var(--c))}
-.chev:has(.stage.flow-next){filter:drop-shadow(1.5px 0 0 var(--muted)) drop-shadow(-1.5px 0 0 var(--muted)) drop-shadow(0 1.5px 0 var(--muted)) drop-shadow(0 -1.5px 0 var(--muted))}
-.stage.flow-src{background:color-mix(in srgb,var(--c) 45%,var(--surface))}
-.stage.flow-dst{background:color-mix(in srgb,var(--c) 60%,var(--surface))}
+.stage.flow-src{background:color-mix(in srgb,var(--c) 55%,var(--surface))}
+.stage.flow-dst{background:var(--c);color:var(--on)}
+.stage.flow-next{background:color-mix(in srgb,var(--c) 38%,var(--surface))}
 .stage.flow-range{background:color-mix(in srgb,var(--c) 24%,var(--surface))}
 #flowbar{position:fixed;z-index:40;left:50%;bottom:14px;transform:translateX(-50%);width:min(1100px,calc(100vw - 24px));background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 16px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:13px}
 #flowbar[hidden]{display:none}
