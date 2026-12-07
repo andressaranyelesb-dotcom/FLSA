@@ -10,7 +10,7 @@
 /* Layout: quatro faixas empilhadas (Estratégico > Problema > Solução > Operacional) com conectores entre elas; painel lateral para política e jornada do card. */
 :root{
   --bg:#f5f3f1; --surface:#ffffff; --ink:#1e1a20; --muted:#686069; --line:#e2dcd8; --soft:#efebe8;
-  --link:#3f3a45;
+  --link:#3f3a45; --ret:#2e8f5b;
   --s-new:#2f6fc4; --s-wait:#a8700a; --s-run:#6d4fc2; --s-done:#2a8250;
   --est:#a31a3d; --prob:#b04a06; --sol:#6d3fc0; --op:#0e6ba8; --on:#ffffff; --focus:#1e1a20;
   --font:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
@@ -19,7 +19,7 @@
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     --bg:#16131a; --surface:#221e27; --ink:#f2eef4; --muted:#a8a0ab; --line:#393140; --soft:#2b2531;
-    --link:#d2cad6;
+    --link:#d2cad6; --ret:#5fcb8e;
     --s-new:#6aa5f0; --s-wait:#e7b04c; --s-run:#b49cf5; --s-done:#5fcb8e;
     --est:#e8628a; --prob:#f29445; --sol:#ab8df2; --op:#4eaee6; --on:#14101a; --focus:#f2eef4;
     color-scheme:dark;
@@ -27,7 +27,7 @@
 }
 :root[data-theme="dark"]{
   --bg:#16131a; --surface:#221e27; --ink:#f2eef4; --muted:#a8a0ab; --line:#393140; --soft:#2b2531;
-  --link:#d2cad6;
+  --link:#d2cad6; --ret:#5fcb8e;
   --s-new:#6aa5f0; --s-wait:#e7b04c; --s-run:#b49cf5; --s-done:#5fcb8e;
   --est:#e8628a; --prob:#f29445; --sol:#ab8df2; --op:#4eaee6; --on:#14101a; --focus:#f2eef4;
   color-scheme:dark;
@@ -54,7 +54,7 @@ header.top p{margin:0;color:var(--muted);max-width:62ch}
 .sw.cur{background:var(--sol)}
 .sw.fut{background:var(--soft);border:1px solid var(--line)}
 .ln{width:26px;height:0;border-top:2px solid var(--link);display:inline-block;flex:none}
-.ln.d{border-top-style:dashed}
+.ln.d{border-top-style:dashed;border-top-color:var(--ret)}
 .notice{font-size:12.5px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--prob);border-radius:6px;padding:8px 12px;margin:0 0 14px;color:var(--muted)}
 .notice b{color:var(--ink)}
 .layout{display:flex;flex-direction:column;gap:14px}
@@ -450,7 +450,7 @@ const LINKS=[
 const RETURNS=[
  {a:['prob','concl'],b:['est','andam']},
  {a:['sol','concl'],b:['prob','valid']},
- {a:['op','concl'],b:['sol','desenv']}];
+ {a:['op','concl'],b:['sol','valid']}];
 
 const TYPE={est:'Iniciativa',prob:'Problema',sol:'Hipótese de Solução',op:'Item'};
 const CARDS0=[
@@ -500,7 +500,7 @@ const subLabel=(p,s)=>{ if(!p||p.states.length<2)return''; return s===0?'fila':'
 
 /* ---------- LEGENDA DAS LIGAÇÕES ---------- */
 const LV={est:'Estratégico',prob:'Problema',sol:'Solução',op:'Operacional'};
-function phName(lane,id){if(lane==='est'&&id==='andam')return 'Em Atendimento';const m=(lane==='prob'&&ui.prob==='pad'&&(id==='concep'||id==='valid'))?'expl':id;const p=phasesOf(lane).find(x=>x.id===m);return p?p.name:id;}
+function phName(lane,id){if(lane==='est'&&id==='andam')return 'Em Atendimento';const m=rid(lane,id);const p=phasesOf(lane).find(x=>x.id===m);return p?p.name:id;}
 function renderLinkLegend(){
   const down=LINKS.map(({a,b})=>`<li><i class="ln"></i><span>No nível <b>${LV[a[0]]}</b>, ao chegar em <b>${esc(phName(...a))}</b>, deve-se iniciar o trabalho no nível <b>${LV[b[0]]}</b>, na etapa <b>${esc(phName(...b))}</b>.</span></li>`).join('');
   const up=RETURNS.map(({a,b})=>`<li><i class="ln d"></i><span>Os cards do nível <b>${LV[a[0]]}</b> que chegam em <b>${esc(phName(...a))}</b> fazem o nível <b>${LV[b[0]]}</b> consolidar o andamento em <b>${esc(phName(...b))}</b>.</span></li>`).join('');
@@ -508,7 +508,7 @@ function renderLinkLegend(){
 }
 /* ---------- CONTINUIDADE ENTRE NÍVEIS (clique na etapa) ---------- */
 const AND=['prior','a25','a50','a95'];
-function rid(lane,id){return (lane==='prob'&&ui.prob==='pad'&&(id==='concep'||id==='valid'))?'expl':id;}
+function rid(lane,id){if(lane==='sol'&&ui.sol==='pad'&&id==='valid')return 'avsol';return (lane==='prob'&&ui.prob==='pad'&&(id==='concep'||id==='valid'))?'expl':id;}
 function srcIds(a){return a[1]==='andam'?AND:[rid(a[0],a[1])];}
 const OPSEG={
   ref:['backlog','req','uxui','valpo','refin','plan'],
@@ -621,7 +621,7 @@ function curve(x1,y1,x2,y2,attrs,arrowAtEnd=true){
 function drawLinks(){
   const svg=$('svg');if(!svg)return;
   const sel=!!ui.sel;
-  const ph=(l,p)=>(l==='est'&&p==='andam')?{__em:1}:document.querySelector(`.stage[data-lane="${l}"][data-phase="${(l==='prob'&&ui.prob==='pad'&&(p==='concep'||p==='valid'))?'expl':p}"]`);
+  const ph=(l,p)=>(l==='est'&&p==='andam')?{__em:1}:document.querySelector(`.stage[data-lane="${l}"][data-phase="${rid(l,p)}"]`);
   let out='';
   const F=ui.flow?flowOf(ui.flow.lane,ui.flow.id):null;
   const base=F?.3:sel?.55:1;
@@ -634,12 +634,12 @@ function drawLinks(){
     if(a[0]==='op'&&ui.op!=='pol')return;
     const ea=ph(...a),eb=ph(...b);if(!ea||!eb)return;
     const p1=anchor(ea,'top'),p2=anchor(eb,'bottom');
-    out+=curve(p1.x+7,p1.y,p2.x+7,p2.y,`stroke="var(--link)" stroke-width="2" stroke-dasharray="6 4" opacity="${base}"`);});
+    out+=curve(p1.x+7,p1.y,p2.x+7,p2.y,`stroke="var(--ret)" stroke-width="2" stroke-dasharray="6 4" opacity="${base}"`);});
   if(F)F.links.forEach(({l,dash})=>{
     const ea=ph(...l.a),eb=ph(...l.b);if(!ea||!eb)return;
     const col=`var(--${l.a[0]})`;
     if(!dash){const p1=anchor(ea,'bottom'),p2=anchor(eb,'top');out+=curve(p1.x-7,p1.y,p2.x-7,p2.y,`stroke="${col}" stroke-width="4" opacity="1"`);}
-    else{const p1=anchor(ea,'top'),p2=anchor(eb,'bottom');out+=curve(p1.x+7,p1.y,p2.x+7,p2.y,`stroke="${col}" stroke-width="4" stroke-dasharray="7 5" opacity="1"`);}});
+    else{const p1=anchor(ea,'top'),p2=anchor(eb,'bottom');out+=curve(p1.x+7,p1.y,p2.x+7,p2.y,`stroke="var(--ret)" stroke-width="4" stroke-dasharray="7 5" opacity="1"`);}});
   svg.innerHTML=out;
 }
 
@@ -768,7 +768,7 @@ board.addEventListener('click',e=>{
   const ch=e.target.closest('[data-card]');
   if(ch){ui.flow=null;ui.sel=ch.dataset.card===ui.sel?null:ch.dataset.card;ui.open.journey=true;render();return;}
   const st=e.target.closest('[data-phase]');
-  if(st){const same=ui.pin&&ui.pin.k==='stage'&&ui.pin.lane===st.dataset.lane&&ui.pin.id===st.dataset.phase;ui.pin=same?null:{k:'stage',lane:st.dataset.lane,id:st.dataset.phase};ui.flow=(same||st.dataset.exit)?null:{lane:st.dataset.lane,id:st.dataset.phase};if(!same)ui.open.detail=true;render();return;}
+  if(st){const same=ui.pin&&ui.pin.k==='stage'&&ui.pin.lane===st.dataset.lane&&ui.pin.id===st.dataset.phase;ui.pin=same?null:{k:'stage',lane:st.dataset.lane,id:st.dataset.phase};const sf=ui.flow&&ui.flow.lane===st.dataset.lane&&ui.flow.id===st.dataset.phase;ui.flow=(sf||st.dataset.exit)?null:{lane:st.dataset.lane,id:st.dataset.phase};if(!same)ui.open.detail=true;render();return;}
   const lh=e.target.closest('[data-lanehead]');
   if(lh){const same=ui.pin&&ui.pin.k==='lane'&&ui.pin.lane===lh.dataset.lanehead;ui.pin=same?null:{k:'lane',lane:lh.dataset.lanehead};if(!same)ui.open.detail=true;render();}
 });
