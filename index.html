@@ -504,7 +504,7 @@ function phName(lane,id){if(lane==='est'&&id==='andam')return 'Em Atendimento';c
 function renderLinkLegend(){
   const down=LINKS.map(({a,b})=>`<li><i class="ln"></i><span>No nível <b>${LV[a[0]]}</b>, ao chegar em <b>${esc(phName(...a))}</b>, deve-se iniciar o trabalho no nível <b>${LV[b[0]]}</b>, na etapa <b>${esc(phName(...b))}</b>.</span></li>`).join('');
   const up=RETURNS.map(({a,b})=>`<li><i class="ln d"></i><span>Os cards do nível <b>${LV[a[0]]}</b> que chegam em <b>${esc(phName(...a))}</b> fazem o nível <b>${LV[b[0]]}</b> consolidar o andamento em <b>${esc(phName(...b))}</b>.</span></li>`).join('');
-  $('linkleg').innerHTML=`<h2>Como o trabalho desce e sobe entre os níveis</h2><div class="linkleg-grid"><div><h3>Linha contínua: o trabalho desce</h3><ul>${down}</ul></div><div><h3>Linha tracejada: o andamento sobe</h3><ul>${up}</ul></div></div><p class="linkleg-foot">Os pontos de ligação são premissas de leitura (veja o rodapé). Ao clicar num card, as linhas coloridas mostram o caminho real dele.</p>`;
+  $('linkleg').innerHTML=`<h2>Como o trabalho desce e sobe entre os níveis</h2><div class="linkleg-grid"><div><h3>Linha contínua: o trabalho desce</h3><ul>${down}</ul></div><div><h3>Linha tracejada: o andamento sobe</h3><ul>${up}</ul></div></div><p class="linkleg-foot">Os pontos de ligação são premissas de leitura (veja o rodapé).</p>`;
 }
 /* ---------- CONTINUIDADE ENTRE NÍVEIS (clique na etapa) ---------- */
 const AND=['prior','a25','a50','a95'];
@@ -640,12 +640,6 @@ function drawLinks(){
     const col=`var(--${l.a[0]})`;
     if(!dash){const p1=anchor(ea,'bottom'),p2=anchor(eb,'top');out+=curve(p1.x-7,p1.y,p2.x-7,p2.y,`stroke="${col}" stroke-width="4" opacity="1"`);}
     else{const p1=anchor(ea,'top'),p2=anchor(eb,'bottom');out+=curve(p1.x+7,p1.y,p2.x+7,p2.y,`stroke="${col}" stroke-width="4" stroke-dasharray="7 5" opacity="1"`);}});
-  if(sel){
-    chainOf(ui.sel).forEach(c=>{
-      if(!c.parent)return;const p=cardById(c.parent);if(!p||!visible(p))return;
-      const ea=$('chip-'+p.id),eb=$('chip-'+c.id);if(!ea||!eb)return;
-      const p1=anchor(ea,'bottom'),p2=anchor(eb,'top');
-      out+=curve(p1.x,p1.y,p2.x,p2.y,`stroke="var(--${c.lane})" stroke-width="3" opacity="1"`);});}
   svg.innerHTML=out;
 }
 
