@@ -454,7 +454,9 @@ const ORDER=['est','prob','sol','op'];
 const LINKS=[
  {a:['est','andam'],b:['prob','entend']},
  {a:['prob','concep'],b:['sol','ideia']},
- {a:['sol','refin'],b:['op','backlog']}];
+ {a:['sol','refin'],b:['op','backlog']},
+ {a:['sol','adesenv'],b:['op','abast'],dx:-7},
+ {a:['sol','desenv'],b:['op','desenv'],dx:7}];
 const RETURNS=[
  {a:['prob','concl'],b:['est','andam']},
  {a:['sol','concl'],b:['prob','valid']},
@@ -516,7 +518,7 @@ function renderLinkLegend(){
 }
 /* ---------- CONTINUIDADE ENTRE NÍVEIS (clique na etapa) ---------- */
 const AND=['prior','a25','a50','a95'];
-function rid(lane,id){if(lane==='sol'&&ui.sol==='pad'&&id==='valid')return 'avsol';return (lane==='prob'&&ui.prob==='pad'&&(id==='concep'||id==='valid'))?'expl':id;}
+function rid(lane,id){if(lane==='sol'&&ui.sol==='cre'&&id==='adesenv')return 'desenv';if(lane==='sol'&&ui.sol==='pad'&&id==='valid')return 'avsol';return (lane==='prob'&&ui.prob==='pad'&&(id==='concep'||id==='valid'))?'expl':id;}
 function srcIds(a){return a[1]==='andam'?AND:[rid(a[0],a[1])];}
 const OPSEG={
   ref:['backlog','req','uxui','valpo','refin','plan'],
@@ -526,7 +528,7 @@ function flowOf(lane,id){
   const phs=phasesOf(lane),idx=phs.findIndex(p=>p.id===id);if(idx<0)return null;
   const F={lane,id,src:[id],dst:[],next:null,range:[],links:[],msg:'',kind:'stay'};
   const B=t=>`<b>${esc(t)}</b>`;
-  const dn=LINKS.find(l=>l.a[0]===lane&&srcIds(l.a).includes(id));
+  const dns=LINKS.filter(l=>l.a[0]===lane&&srcIds(l.a).includes(id)),dn=dns[0];
   const up=RETURNS.find(l=>l.a[0]===lane&&srcIds(l.a).includes(id));
   const rc=LINKS.find(l=>l.b[0]===lane&&rid(l.b[0],l.b[1])===id);
   const parts=[];
@@ -538,9 +540,9 @@ function flowOf(lane,id){
       if(key==='dev')parts.push(`Desenvolvimento: percorre as etapas de ${B('Desenvolvimento')} até ${B('Concluído')}.`);}}
   if(rc){F.links.push({l:rc,dash:false});F.dst.push({lane:rc.a[0],ids:srcIds(rc.a)});F.kind='recv';
     parts.unshift(`Esta etapa recebe o trabalho do nível ${B(LV[rc.a[0]])}, que o inicia ao chegar em ${B(phName(...rc.a))}.`);}
-  if(dn){F.kind='down';F.links.push({l:dn,dash:false});F.src=srcIds(dn.a);
-    F.dst.push({lane:dn.b[0],ids:[rid(dn.b[0],dn.b[1])]});
-    parts.push(`Ao chegar em ${B(phName(...dn.a))} no nível ${B(LV[lane])}, o trabalho <b>desce</b>: inicia no nível ${B(LV[dn.b[0]])}, na etapa ${B(phName(...dn.b))}.`);}
+  if(dn){F.kind='down';F.src=srcIds(dn.a);
+    dns.forEach(d=>{F.links.push({l:d,dash:false});F.dst.push({lane:d.b[0],ids:[rid(d.b[0],d.b[1])]});
+      parts.push(`Ao chegar em ${B(phName(...d.a))} no nível ${B(LV[lane])}, o trabalho <b>desce</b>: inicia no nível ${B(LV[d.b[0]])}, na etapa ${B(phName(...d.b))}.`);});}
   if(up){F.kind=dn?'down':'up';F.links.push({l:up,dash:true});
     F.dst.push({lane:up.b[0],ids:[rid(up.b[0],up.b[1])]});
     parts.push(`Ao chegar em ${B(phName(...up.a))} no nível ${B(LV[lane])}, o andamento <b>sobe</b>: o nível ${B(LV[up.b[0]])} consolida em ${B(phName(...up.b))}.`);}
@@ -639,11 +641,12 @@ function drawLinks(){
   let out='';
   const F=ui.flow?flowOf(ui.flow.lane,ui.flow.id):null;
   const base=F?.3:sel?.55:1;
-  LINKS.forEach(({a,b})=>{
+  LINKS.forEach(({a,b,dx})=>{
     if(a[0]==='op'||b[0]==='op'){ if(ui.op!=='pol')return; }
+    const o=dx===undefined?-7:dx;
     const ea=ph(...a),eb=ph(...b);if(!ea||!eb)return;
     const p1=anchor(ea,'bottom'),p2=anchor(eb,'top');
-    out+=curve(p1.x-7,p1.y,p2.x-7,p2.y,`stroke="var(--link)" stroke-width="2" opacity="${base}"`);});
+    out+=curve(p1.x+o,p1.y,p2.x+o,p2.y,`stroke="var(--link)" stroke-width="2" opacity="${base}"`);});
   RETURNS.forEach(({a,b})=>{
     if(a[0]==='op'&&ui.op!=='pol')return;
     const ea=ph(...a),eb=ph(...b);if(!ea||!eb)return;
@@ -652,7 +655,7 @@ function drawLinks(){
   if(F)F.links.forEach(({l,dash})=>{
     const ea=ph(...l.a),eb=ph(...l.b);if(!ea||!eb)return;
     const col=`var(--${l.a[0]})`;
-    if(!dash){const p1=anchor(ea,'bottom'),p2=anchor(eb,'top');out+=curve(p1.x-7,p1.y,p2.x-7,p2.y,`stroke="${col}" stroke-width="4" opacity="1"`);}
+    if(!dash){const o=l.dx===undefined?-7:l.dx;const p1=anchor(ea,'bottom'),p2=anchor(eb,'top');out+=curve(p1.x+o,p1.y,p2.x+o,p2.y,`stroke="${col}" stroke-width="4" opacity="1"`);}
     else{const p1=anchor(ea,'top'),p2=anchor(eb,'bottom');out+=curve(p1.x+7,p1.y,p2.x+7,p2.y,`stroke="var(--ret)" stroke-width="4" stroke-dasharray="7 5" opacity="1"`);}});
   svg.innerHTML=out;
 }
