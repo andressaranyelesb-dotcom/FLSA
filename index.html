@@ -605,7 +605,7 @@ function render(){
 
 function anchorEm(pos){const a=document.querySelector('.stage[data-lane="est"][data-phase="prior"]'),c=document.querySelector('.stage[data-lane="est"][data-phase="a95"]');
   if(!a||!c)return null;const b=$('board').getBoundingClientRect(),ra=a.getBoundingClientRect(),rc=c.getBoundingClientRect();
-  return {x:(ra.left+rc.right)/2-b.left,y:(pos==='top'?ra.top:ra.bottom)-b.top};}
+  return {x:ra.left+ra.width/2-b.left,y:(pos==='top'?ra.top:ra.bottom)-b.top};}
 function anchor(el,pos){if(el&&el.__em)return anchorEm(pos);
   const b=$('board').getBoundingClientRect(),r=el.getBoundingClientRect();
   return {x:r.left-b.left+r.width/2,y:(pos==='top'?r.top:r.bottom)-b.top};
