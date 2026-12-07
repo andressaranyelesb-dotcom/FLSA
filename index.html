@@ -229,7 +229,7 @@ footer ul{margin:4px 0 0;padding-left:18px}
     <ul>
       <li>Os nomes das etapas de Problema e de Solução seguem o texto de política; a figura oficial usa rótulos resumidos (por exemplo, Pool de Ideias corresponde a Ideia).</li>
       <li>Os vínculos entre níveis são: Iniciativa em andamento desdobra Problemas; Concepção da Solução gera Hipóteses de Solução; Refinamento quebra a Feature em itens operacionais. O retorno é o inverso: itens concluídos consolidam a Solução, a Solução concluída alimenta a Validação do Problema e o Problema concluído consolida a Iniciativa.</li>
-      <li>Estratégico: as etapas são as colunas do board, agrupadas pelo status da Iniciativa no Work Item, com o racional enviado. Objetivo, entrada e saída por etapa não foram fornecidos. O status de Em Análise chegou truncado ("MAKE OR BUY ("). Os vínculos com Problemas partem de Em Andamento 25, conforme definido pelo usuário. No Estratégico, as colunas Aguardando Priorização e Priorizado do mapeamento recebido aparecem com os nomes Priorizado e Em Atendimento, a pedido do usuário.</li>
+      <li>Estratégico: as etapas são as colunas do board, agrupadas pelo status da Iniciativa no Work Item, com o racional enviado. Objetivo, entrada e saída por etapa não foram fornecidos. O status de Em Análise chegou truncado ("MAKE OR BUY ("). Os vínculos com Problemas partem de Em Andamento (conjunto de 25, 50 e 95), conforme definido pelo usuário. No Estratégico, as colunas Aguardando Priorização e Priorizado do mapeamento recebido aparecem com os nomes Priorizado e Em Atendimento, a pedido do usuário.</li>
       <li>Problema: a Org única tem as 8 colunas do Kanban, com as faixas de status da Solicitação do mapeamento recebido (o asterisco veio da figura, sem explicação). O fluxo Crediamigo de 16 etapas fica na alternância ao lado; nele o status só está mapeado para Ideia, Entendimento e Concluído. O status da Solicitação da Solução não foi fornecido. Os vínculos com Solução partem de Em Exploração no Kanban padrão e de Concepção da solução no fluxo Crediamigo.</li>
       <li>Solução: a Org única usa as colunas enviadas, agrupadas em Ideia, Prototipação, Viabilidade Técnica, Refinamento, Em Andamento e Validação da Solução. Para Aguardando e Em Validação de Negócio não foi fornecida política. O indicador 0/5 que acompanha cada coluna não foi explicado e não foi incluído. A versão Crediamigo (alternada pelo mesmo botão dos dois níveis) mantém o fluxo da política enviada anteriormente e reaproveita os mesmos cabeçalhos de faixa (inferência minha, para manter o layout igual).</li>
       <li>Operacional: o fluxo segue a política enviada, em 16 etapas agrupadas em Upstream, Abastecimento, Downstream, Homologação do negócio, Segurança, Produção e Terminais. Correspondência com a figura: Priorizado = Abastecimento, Em Code Review = Revisão de código, Em teste = Execução de testes, Publicar em HML = Deploy em homologação, Aceite PO = Homologação, Publicar em produção = Deploy em produção.</li>
@@ -422,11 +422,11 @@ const GS={ideia:'Ideia',espec:'Ideia',proto:'Prototipação',vtec:'Viabilidade T
 LANES.sol.phases.forEach(p=>{p.grp=GS[p.id];});
 const ORDER=['est','prob','sol','op'];
 const LINKS=[
- {a:['est','a25'],b:['prob','entend']},
+ {a:['est','andam'],b:['prob','entend']},
  {a:['prob','concep'],b:['sol','ideia']},
  {a:['sol','refin'],b:['op','backlog']}];
 const RETURNS=[
- {a:['prob','concl'],b:['est','a25']},
+ {a:['prob','concl'],b:['est','andam']},
  {a:['sol','concl'],b:['prob','valid']},
  {a:['op','concl'],b:['sol','desenv']}];
 
@@ -478,7 +478,7 @@ const subLabel=(p,s)=>{ if(!p||p.states.length<2)return''; return s===0?'fila':'
 
 /* ---------- LEGENDA DAS LIGAÇÕES ---------- */
 const LV={est:'Estratégico',prob:'Problema',sol:'Solução',op:'Operacional'};
-function phName(lane,id){const m=(lane==='prob'&&ui.prob==='pad'&&(id==='concep'||id==='valid'))?'expl':id;const p=phasesOf(lane).find(x=>x.id===m);return p?p.name:id;}
+function phName(lane,id){if(lane==='est'&&id==='andam')return 'Em Andamento';const m=(lane==='prob'&&ui.prob==='pad'&&(id==='concep'||id==='valid'))?'expl':id;const p=phasesOf(lane).find(x=>x.id===m);return p?p.name:id;}
 function renderLinkLegend(){
   const down=LINKS.map(({a,b})=>`<li><i class="ln"></i><span>No nível <b>${LV[a[0]]}</b>, ao chegar em <b>${esc(phName(...a))}</b>, deve-se iniciar o trabalho no nível <b>${LV[b[0]]}</b>, na etapa <b>${esc(phName(...b))}</b>.</span></li>`).join('');
   const up=RETURNS.map(({a,b})=>`<li><i class="ln d"></i><span>Os cards do nível <b>${LV[a[0]]}</b> que chegam em <b>${esc(phName(...a))}</b> fazem o nível <b>${LV[b[0]]}</b> consolidar o andamento em <b>${esc(phName(...b))}</b>.</span></li>`).join('');
@@ -524,7 +524,10 @@ function render(){
   requestAnimationFrame(drawLinks);
 }
 
-function anchor(el,pos){
+function anchorEm(pos){const a=document.querySelector('.stage[data-lane="est"][data-phase="a25"]'),c=document.querySelector('.stage[data-lane="est"][data-phase="a95"]');
+  if(!a||!c)return null;const b=$('board').getBoundingClientRect(),ra=a.getBoundingClientRect(),rc=c.getBoundingClientRect();
+  return {x:(ra.left+rc.right)/2-b.left,y:(pos==='top'?ra.top:ra.bottom)-b.top};}
+function anchor(el,pos){if(el&&el.__em)return anchorEm(pos);
   const b=$('board').getBoundingClientRect(),r=el.getBoundingClientRect();
   return {x:r.left-b.left+r.width/2,y:(pos==='top'?r.top:r.bottom)-b.top};
 }
@@ -537,7 +540,7 @@ function curve(x1,y1,x2,y2,attrs,arrowAtEnd=true){
 function drawLinks(){
   const svg=$('svg');if(!svg)return;
   const sel=!!ui.sel;
-  const ph=(l,p)=>document.querySelector(`.stage[data-lane="${l}"][data-phase="${(l==='prob'&&ui.prob==='pad'&&(p==='concep'||p==='valid'))?'expl':p}"]`);
+  const ph=(l,p)=>(l==='est'&&p==='andam')?{__em:1}:document.querySelector(`.stage[data-lane="${l}"][data-phase="${(l==='prob'&&ui.prob==='pad'&&(p==='concep'||p==='valid'))?'expl':p}"]`);
   let out='';
   const base=sel?.55:1;
   LINKS.forEach(({a,b})=>{
