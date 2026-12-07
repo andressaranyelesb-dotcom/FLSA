@@ -258,7 +258,7 @@ footer ul{margin:4px 0 0;padding-left:18px}
     <b>Premissas de leitura</b>
     <ul>
       <li>Os nomes das etapas de Problema e de Solução seguem o texto de política; a figura oficial usa rótulos resumidos (por exemplo, Pool de Ideias corresponde a Ideia).</li>
-      <li>Os vínculos entre níveis são: Iniciativa em atendimento desdobra Problemas; Concepção da Solução gera Hipóteses de Solução; Refinamento quebra a Feature em itens operacionais. O retorno é o inverso: itens concluídos consolidam a Solução, a Solução concluída alimenta a Validação do Problema e o Problema concluído consolida a Iniciativa.</li>
+      <li>Os vínculos entre níveis são: Iniciativa em atendimento desdobra Problemas; Concepção da Solução gera Hipóteses de Solução; Refinamento quebra a Feature em itens operacionais. O retorno é o inverso: itens concluídos consolidam a Solução em Aguardando Validação da Solução; a Solução em Aguardando Validação da Solução consolida o Problema em Em Aprendizado; a Solução concluída consolida o Problema em Concluído; e o Problema concluído consolida a Iniciativa. Na versão Crediamigo, o ponto de chegada em Problema é Validação da solução.</li>
       <li>Estratégico: as etapas são as colunas do board, agrupadas pelo status da Iniciativa no Work Item, com o racional enviado. Objetivo, entrada e saída por etapa não foram fornecidos. O status de Em Análise chegou truncado ("MAKE OR BUY ("). Os vínculos com Problemas partem da faixa Em Andamento, cujo status no Work Item é Em Atendimento (etapas Em Atendimento, Em Andamento 25, 50 e 95), conforme definido pelo usuário. No Estratégico, as colunas Aguardando Priorização e Priorizado do mapeamento recebido aparecem com os nomes Priorizado e Em Atendimento, a pedido do usuário.</li>
       <li>Problema: a Org única tem as 8 colunas do Kanban, com as faixas de status da Solicitação do mapeamento recebido (o asterisco veio da figura, sem explicação). O fluxo Crediamigo de 16 etapas fica na alternância ao lado; nele o status só está mapeado para Ideia, Entendimento e Concluído. O status da Solicitação da Solução não foi fornecido. Os vínculos com Solução partem de Em Exploração no Kanban padrão e de Concepção da solução no fluxo Crediamigo.</li>
       <li>Solução: a Org única usa as colunas enviadas, agrupadas em Ideia, Prototipação, Viabilidade Técnica, Refinamento, Em Andamento e Validação da Solução. Para Aguardando e Em Validação de Negócio não foi fornecida política. O indicador 0/5 que acompanha cada coluna não foi explicado e não foi incluído. A versão Crediamigo (alternada pelo mesmo botão dos dois níveis) mantém o fluxo da política enviada anteriormente e reaproveita os mesmos cabeçalhos de faixa (inferência minha, para manter o layout igual).</li>
@@ -460,7 +460,8 @@ const LINKS=[
  {a:['sol','desenv'],b:['op','desenv'],dx:7}];
 const RETURNS=[
  {a:['prob','concl'],b:['est','andam']},
- {a:['sol','concl'],b:['prob','valid']},
+ {a:['sol','avsol'],b:['prob','aprend']},
+ {a:['sol','concl'],b:['prob','concl']},
  {a:['op','concl'],b:['sol','valid']}];
 
 const TYPE={est:'Iniciativa',prob:'Problema',sol:'Hipótese de Solução',op:'Item'};
@@ -513,7 +514,7 @@ function renderLinkLegend(){
 }
 /* ---------- CONTINUIDADE ENTRE NÍVEIS (clique na etapa) ---------- */
 const AND=['prior','a25','a50','a95'];
-function rid(lane,id){if(lane==='sol'&&ui.sol==='cre'&&id==='adesenv')return 'desenv';if(lane==='sol'&&ui.sol==='pad'&&id==='valid')return 'avsol';return (lane==='prob'&&ui.prob==='pad'&&(id==='concep'||id==='valid'))?'expl':id;}
+function rid(lane,id){if(lane==='sol'&&ui.sol==='cre'&&id==='avsol')return 'valid';if(lane==='prob'&&ui.prob==='cre'&&id==='aprend')return 'valid';if(lane==='sol'&&ui.sol==='cre'&&id==='adesenv')return 'desenv';if(lane==='sol'&&ui.sol==='pad'&&id==='valid')return 'avsol';return (lane==='prob'&&ui.prob==='pad'&&(id==='concep'||id==='valid'))?'expl':id;}
 function srcIds(a){return a[1]==='andam'?AND:[rid(a[0],a[1])];}
 const OPSEG={
   ref:['backlog','req','uxui','valpo','refin','plan'],
