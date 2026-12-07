@@ -576,7 +576,7 @@ function renderFlowBar(F){
   const seq=F.lane==='op'?`<div class="fb-k" style="margin-top:10px">Sequência de trabalho no Operacional</div><div class="fb-strip fb-seq">${SEQ.map(([k,n,t])=>`<div class="fb-lv${F.seg===k?' on':''}" style="--c:var(--op)"><b>${n}</b>${esc(t)}</div>`).join('<span class="fb-ar" aria-hidden="true">▸</span>')}</div>`:'';
   el.innerHTML=`<div class="fb-top"><div class="fb-msg"><div class="fb-k">${esc(LV[F.lane])} · ${esc(phName(F.lane,F.id))}</div>${F.msg}</div><button type="button" class="fb-back" id="flowback">Voltar à visão geral</button></div><div class="fb-strip">${lv}</div>${seq}`;
   el.hidden=false;
-  const d=document.querySelector('.stage.flow-dst');if(d&&d.scrollIntoView)d.scrollIntoView({block:'nearest',behavior:'smooth'});}
+  const d=document.querySelector('.stage.flow-dst');if(d&&d.scrollIntoView)d.scrollIntoView({block:'nearest',behavior:'auto'});}
 /* ---------- BOARD ---------- */
 function render(){
   let F=ui.flow?flowOf(ui.flow.lane,ui.flow.id):null;if(ui.flow&&!F)ui.flow=null;
@@ -654,7 +654,7 @@ function drawLinks(){
     out+=curve(p1.x+7,p1.y,p2.x+7,p2.y,`stroke="var(--ret)" stroke-width="2" stroke-dasharray="6 4" opacity="${base}"`);});
   const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   const dD=(x1,y1,x2,y2)=>{const ym=(y1+y2)/2;return `M${x1},${y1} C${x1},${ym} ${x2},${ym} ${x2},${y2}`;};
-  const dot=(d,col)=>reduce?'':`<circle r="5.5" fill="${col}" stroke="var(--surface)" stroke-width="1.5"><animateMotion dur="1.8s" repeatCount="indefinite" path="${d}"/></circle>`;
+  const dot=()=>'';
   const hArrow=(ea,eb,col)=>{const b=$('board').getBoundingClientRect(),ra=ea.getBoundingClientRect(),rb=eb.getBoundingClientRect();
     const y=ra.bottom-b.top+7,x1=ra.left+ra.width/2-b.left,x2=rb.left+rb.width/2-b.left;if(x2-x1<8)return '';
     const d=`M${x1},${y} L${x2},${y}`;
