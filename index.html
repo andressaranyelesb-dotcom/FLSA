@@ -182,6 +182,27 @@ aside.side .pb{max-height:34vh;overflow-y:auto;padding-right:4px}
 .trail li.fut{color:var(--muted)}
 .trail small{display:block;font-weight:500;color:var(--muted);font-size:11.5px}
 .roll{font-size:12.5px;background:var(--soft);border-radius:6px;padding:6px 9px;margin:0 0 10px}
+body.flowon .wrap{padding-bottom:190px}
+.flowing .stage:not(.fx){opacity:.5}
+.stage.flow-dst{scroll-margin-bottom:200px}
+.chev:has(.stage.flow-src){filter:drop-shadow(2.5px 0 0 var(--ink)) drop-shadow(-2.5px 0 0 var(--ink)) drop-shadow(0 2.5px 0 var(--ink)) drop-shadow(0 -2.5px 0 var(--ink))}
+.chev:has(.stage.flow-dst){filter:drop-shadow(2.5px 0 0 var(--c)) drop-shadow(-2.5px 0 0 var(--c)) drop-shadow(0 2.5px 0 var(--c)) drop-shadow(0 -2.5px 0 var(--c))}
+.chev:has(.stage.flow-next){filter:drop-shadow(1.5px 0 0 var(--muted)) drop-shadow(-1.5px 0 0 var(--muted)) drop-shadow(0 1.5px 0 var(--muted)) drop-shadow(0 -1.5px 0 var(--muted))}
+.stage.flow-src{background:color-mix(in srgb,var(--c) 45%,var(--surface))}
+.stage.flow-dst{background:color-mix(in srgb,var(--c) 60%,var(--surface))}
+.stage.flow-range{background:color-mix(in srgb,var(--c) 24%,var(--surface))}
+#flowbar{position:fixed;z-index:40;left:50%;bottom:14px;transform:translateX(-50%);width:min(1100px,calc(100vw - 24px));background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 16px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:13px}
+#flowbar[hidden]{display:none}
+#flowbar .fb-top{display:flex;gap:16px;align-items:flex-start;justify-content:space-between}
+#flowbar .fb-msg{flex:1}
+#flowbar .fb-msg b{font-weight:650}
+#flowbar .fb-k{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:3px}
+#flowbar .fb-back{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:6px 12px;font-weight:600;white-space:nowrap}
+#flowbar .fb-strip{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin-top:10px}
+#flowbar .fb-lv{flex:1 1 150px;border:1px solid var(--line);border-top:3px solid var(--c);border-radius:8px;padding:6px 9px;font-size:11.5px;line-height:1.35;background:var(--soft);opacity:.7}
+#flowbar .fb-lv.on{opacity:1;background:color-mix(in srgb,var(--c) 14%,var(--surface))}
+#flowbar .fb-lv b{display:block;font-size:12px}
+#flowbar .fb-ar{align-self:center;color:var(--muted)}
 #tip{position:fixed;z-index:50;width:min(410px,calc(100vw - 24px));background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:11px 13px;box-shadow:0 10px 30px rgba(0,0,0,.22);pointer-events:none;opacity:0;transition:opacity .08s;font-size:12.5px}
 #tip.on{opacity:1}
 #tip .th{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-bottom:6px;font-size:14px}
@@ -232,10 +253,11 @@ footer ul{margin:4px 0 0;padding-left:18px}
       <li>Estratégico: as etapas são as colunas do board, agrupadas pelo status da Iniciativa no Work Item, com o racional enviado. Objetivo, entrada e saída por etapa não foram fornecidos. O status de Em Análise chegou truncado ("MAKE OR BUY ("). Os vínculos com Problemas partem de Em Andamento (conjunto de 25, 50 e 95), conforme definido pelo usuário. No Estratégico, as colunas Aguardando Priorização e Priorizado do mapeamento recebido aparecem com os nomes Priorizado e Em Atendimento, a pedido do usuário.</li>
       <li>Problema: a Org única tem as 8 colunas do Kanban, com as faixas de status da Solicitação do mapeamento recebido (o asterisco veio da figura, sem explicação). O fluxo Crediamigo de 16 etapas fica na alternância ao lado; nele o status só está mapeado para Ideia, Entendimento e Concluído. O status da Solicitação da Solução não foi fornecido. Os vínculos com Solução partem de Em Exploração no Kanban padrão e de Concepção da solução no fluxo Crediamigo.</li>
       <li>Solução: a Org única usa as colunas enviadas, agrupadas em Ideia, Prototipação, Viabilidade Técnica, Refinamento, Em Andamento e Validação da Solução. Para Aguardando e Em Validação de Negócio não foi fornecida política. O indicador 0/5 que acompanha cada coluna não foi explicado e não foi incluído. A versão Crediamigo (alternada pelo mesmo botão dos dois níveis) mantém o fluxo da política enviada anteriormente e reaproveita os mesmos cabeçalhos de faixa (inferência minha, para manter o layout igual).</li>
-      <li>Operacional: o fluxo segue a política enviada, em 16 etapas agrupadas em Upstream, Abastecimento, Downstream, Homologação do negócio, Segurança, Produção e Terminais. Correspondência com a figura: Priorizado = Abastecimento, Em Code Review = Revisão de código, Em teste = Execução de testes, Publicar em HML = Deploy em homologação, Aceite PO = Homologação, Publicar em produção = Deploy em produção.</li>
+      <li>Operacional: o fluxo segue a política enviada, em 16 etapas agrupadas em Upstream, Abastecimento, Downstream, Homologação do negócio, Segurança, Produção e Terminais. Correspondência com a figura: Priorizado = Abastecimento, Em Code Review = Revisão de código, Em teste = Execução de testes, Publicar em HML = Deploy em homologação, Aceite PO = Homologação, Publicar em produção = Deploy em produção. Ao clicar numa etapa, a regra de Abastecimento citada como "Aguardando Solicitação" foi aplicada à etapa existente Aguardando Abastecimento, porque a primeira não consta da política.</li>
     </ul>
   </footer>
 </div>
+<div id="flowbar" hidden role="status" aria-live="polite"></div>
 <div id="tip" role="tooltip"></div>
 
 <script>
@@ -484,8 +506,66 @@ function renderLinkLegend(){
   const up=RETURNS.map(({a,b})=>`<li><i class="ln d"></i><span>Os cards do nível <b>${LV[a[0]]}</b> que chegam em <b>${esc(phName(...a))}</b> fazem o nível <b>${LV[b[0]]}</b> consolidar o andamento em <b>${esc(phName(...b))}</b>.</span></li>`).join('');
   $('linkleg').innerHTML=`<h2>Como o trabalho desce e sobe entre os níveis</h2><div class="linkleg-grid"><div><h3>Linha contínua: o trabalho desce</h3><ul>${down}</ul></div><div><h3>Linha tracejada: o andamento sobe</h3><ul>${up}</ul></div></div><p class="linkleg-foot">Os pontos de ligação são premissas de leitura (veja o rodapé). Ao clicar num card, as linhas coloridas mostram o caminho real dele.</p>`;
 }
+/* ---------- CONTINUIDADE ENTRE NÍVEIS (clique na etapa) ---------- */
+const AND=['a25','a50','a95'];
+function rid(lane,id){return (lane==='prob'&&ui.prob==='pad'&&(id==='concep'||id==='valid'))?'expl':id;}
+function srcIds(a){return a[1]==='andam'?AND:[rid(a[0],a[1])];}
+const OPSEG={
+  ref:['backlog','req','uxui','valpo','refin','plan'],
+  aba:['abast'],
+  dev:['desenv','review','testes','dhml','homol','seg','deploy','opass','concl']};
+function flowOf(lane,id){
+  const phs=phasesOf(lane),idx=phs.findIndex(p=>p.id===id);if(idx<0)return null;
+  const F={lane,id,src:[id],dst:[],next:null,range:[],links:[],msg:'',kind:'stay'};
+  const B=t=>`<b>${esc(t)}</b>`;
+  const dn=LINKS.find(l=>l.a[0]===lane&&srcIds(l.a).includes(id));
+  const up=RETURNS.find(l=>l.a[0]===lane&&srcIds(l.a).includes(id));
+  const rc=LINKS.find(l=>l.b[0]===lane&&rid(l.b[0],l.b[1])===id);
+  const parts=[];
+  if(lane==='op'){
+    const key=Object.keys(OPSEG).find(k=>OPSEG[k].includes(id));
+    if(key){F.range=OPSEG[key].filter(i=>phs.some(p=>p.id===i));
+      if(key==='ref')parts.push(`Refinamento: inicia em ${B('Backlog')} e percorre as etapas de refinamento até ${B('Planejamento de testes')}.`);
+      if(key==='aba')parts.push(`Abastecimento: inicia em ${B(findPhase('op','abast').states[0].name)}.`);
+      if(key==='dev')parts.push(`Desenvolvimento: percorre as etapas de ${B('Desenvolvimento')} até ${B('Concluído')}.`);}}
+  if(rc){F.links.push({l:rc,dash:false});F.dst.push({lane:rc.a[0],ids:srcIds(rc.a)});F.kind='recv';
+    parts.unshift(`Esta etapa recebe o trabalho do nível ${B(LV[rc.a[0]])}, que o inicia ao chegar em ${B(phName(...rc.a))}.`);}
+  if(dn){F.kind='down';F.links.push({l:dn,dash:false});F.src=srcIds(dn.a);
+    F.dst.push({lane:dn.b[0],ids:[rid(dn.b[0],dn.b[1])]});
+    parts.push(`Ao chegar em ${B(phName(...dn.a))} no nível ${B(LV[lane])}, o trabalho <b>desce</b>: inicia no nível ${B(LV[dn.b[0]])}, na etapa ${B(phName(...dn.b))}.`);}
+  if(up){F.kind=dn?'down':'up';F.links.push({l:up,dash:true});
+    F.dst.push({lane:up.b[0],ids:[rid(up.b[0],up.b[1])]});
+    parts.push(`Ao chegar em ${B(phName(...up.a))} no nível ${B(LV[lane])}, o andamento <b>sobe</b>: o nível ${B(LV[up.b[0]])} consolida em ${B(phName(...up.b))}.`);}
+  if(!dn&&!up){
+    const after=phs.slice(idx+1);
+    const nx=after.find(p=>LINKS.some(l=>l.a[0]===lane&&srcIds(l.a).includes(p.id)))||after.find(p=>RETURNS.some(l=>l.a[0]===lane&&srcIds(l.a).includes(p.id)));
+    if(nx){const nd=LINKS.find(l=>l.a[0]===lane&&srcIds(l.a).includes(nx.id)),nu=RETURNS.find(l=>l.a[0]===lane&&srcIds(l.a).includes(nx.id));
+      F.next=nd?srcIds(nd.a):[nx.id];
+      parts.push(`Movimentação interna do nível ${B(LV[lane])}. `+(nd?`O trabalho só desce para o nível ${B(LV[nd.b[0]])} ao chegar em ${B(phName(...nd.a))}.`:`O andamento só sobe para o nível ${B(LV[nu.b[0]])} ao chegar em ${B(phName(...nu.a))}.`));}
+    else parts.push(`Movimentação interna do nível ${B(LV[lane])}; não há transição para outro nível a partir desta etapa.`);}
+  F.msg=parts.join(' ');return F;}
+function flowIsFx(F,lk,pid){
+  if(!F)return '';
+  const c=[];
+  if(F.lane===lk&&F.src.includes(pid))c.push('flow-src');
+  if(F.dst.some(d=>d.lane===lk&&d.ids.includes(pid)))c.push('flow-dst');
+  if(F.lane===lk&&F.next&&F.next.includes(pid))c.push('flow-next');
+  if(F.lane===lk&&F.range.includes(pid)&&!c.length)c.push('flow-range');
+  return c.length?c.join(' ')+' fx':'';}
+function renderFlowBar(F){
+  const el=$('flowbar');
+  document.body.classList.toggle('flowon',!!F);
+  if(!F){el.hidden=true;el.innerHTML='';return;}
+  const lv=ORDER.map((lk,i)=>{
+    const entry=i===0?phasesOf('est')[0].name:phName(...LINKS[i-1].b);
+    const adv=i<3?`Avança em: ${esc(phName(...LINKS[i].a))}`:'Segue até: Concluído';
+    return `<div class="fb-lv${F.lane===lk?' on':''}" style="--c:var(--${lk})"><b>${esc(LV[lk])}</b>${i===0?'Começa em':'Recebe em'}: ${esc(entry)}<br>${adv}</div>`;}).join('<span class="fb-ar" aria-hidden="true">▸</span>');
+  el.innerHTML=`<div class="fb-top"><div class="fb-msg"><div class="fb-k">${esc(LV[F.lane])} · ${esc(phName(F.lane,F.id))}</div>${F.msg}</div><button type="button" class="fb-back" id="flowback">Voltar à visão geral</button></div><div class="fb-strip">${lv}</div>`;
+  el.hidden=false;
+  const d=document.querySelector('.stage.flow-dst');if(d&&d.scrollIntoView)d.scrollIntoView({block:'nearest',behavior:'smooth'});}
 /* ---------- BOARD ---------- */
 function render(){
+  let F=ui.flow?flowOf(ui.flow.lane,ui.flow.id):null;if(ui.flow&&!F)ui.flow=null;
   const chain=ui.sel?chainOf(ui.sel):[];
   const inChain=new Set(chain.map(c=>c.id));
   let h='<svg class="links" id="svg"></svg>';
@@ -507,6 +587,7 @@ function render(){
       if(p.extra)cls+=' ext';
       if(!phApplies(lk,p))cls+=' na';
       if(ui.pin&&ui.pin.k==='stage'&&ui.pin.lane===lk&&ui.pin.id===p.id)cls+=' pinned';
+      {const fx=flowIsFx(F,lk,p.id);if(fx)cls+=' '+fx;}
       const activeSub=shade&&i===si?shade.sub:-1;
       const pips=p.states.length>1?`<span class="pips" aria-hidden="true">${p.states.map((_,j)=>`<b class="${activeSub===j?'on':''}"></b>`).join('')}</span>`:'';
       const tag=p.extra?'<span class="tag">outros quadros</span>':p.optional?'<span class="tag">condicional</span>':'';
@@ -519,7 +600,7 @@ function render(){
     if(phs.length)h+='</div></div>';
     if(showExit){h+=`<div class="exit${hasLbl?' lbl':''}"><div class="chev"><button type="button" class="stage" style="--c:var(--${lk})" data-lane="${lk}" data-phase="${ex.id}" data-exit="1"><span class="nm">${esc(ex.name)}</span></button></div><div class="exit-lbl">a qualquer momento</div></div>`;}
     h+=`</div></section>`;});
-  $('board').innerHTML=h;
+  $('board').innerHTML=h;$('board').classList.toggle('flowing',!!F);renderFlowBar(F);
   renderDetail();renderJourney();applyPanels();renderLinkLegend();
   requestAnimationFrame(drawLinks);
 }
@@ -542,7 +623,8 @@ function drawLinks(){
   const sel=!!ui.sel;
   const ph=(l,p)=>(l==='est'&&p==='andam')?{__em:1}:document.querySelector(`.stage[data-lane="${l}"][data-phase="${(l==='prob'&&ui.prob==='pad'&&(p==='concep'||p==='valid'))?'expl':p}"]`);
   let out='';
-  const base=sel?.55:1;
+  const F=ui.flow?flowOf(ui.flow.lane,ui.flow.id):null;
+  const base=F?.3:sel?.55:1;
   LINKS.forEach(({a,b})=>{
     if(a[0]==='op'||b[0]==='op'){ if(ui.op!=='pol')return; }
     const ea=ph(...a),eb=ph(...b);if(!ea||!eb)return;
@@ -553,6 +635,11 @@ function drawLinks(){
     const ea=ph(...a),eb=ph(...b);if(!ea||!eb)return;
     const p1=anchor(ea,'top'),p2=anchor(eb,'bottom');
     out+=curve(p1.x+7,p1.y,p2.x+7,p2.y,`stroke="var(--link)" stroke-width="2" stroke-dasharray="6 4" opacity="${base}"`);});
+  if(F)F.links.forEach(({l,dash})=>{
+    const ea=ph(...l.a),eb=ph(...l.b);if(!ea||!eb)return;
+    const col=`var(--${l.a[0]})`;
+    if(!dash){const p1=anchor(ea,'bottom'),p2=anchor(eb,'top');out+=curve(p1.x-7,p1.y,p2.x-7,p2.y,`stroke="${col}" stroke-width="4" opacity="1"`);}
+    else{const p1=anchor(ea,'top'),p2=anchor(eb,'bottom');out+=curve(p1.x+7,p1.y,p2.x+7,p2.y,`stroke="${col}" stroke-width="4" stroke-dasharray="7 5" opacity="1"`);}});
   if(sel){
     chainOf(ui.sel).forEach(c=>{
       if(!c.parent)return;const p=cardById(c.parent);if(!p||!visible(p))return;
@@ -678,20 +765,21 @@ board.addEventListener('focusin',e=>{
   const t=e.target.closest('[data-phase],[data-lanehead],[data-card]');if(!t)return;
   const html=tipFor(t);if(html)showTip(html,0,0,t.getBoundingClientRect());});
 board.addEventListener('focusout',hideTip);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){hideTip();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){hideTip();if(ui.flow){ui.flow=null;render();}}});
+$('flowbar').addEventListener('click',e=>{if(e.target.id==='flowback'){ui.flow=null;render();}});
 document.querySelector('.boardbox').addEventListener('scroll',hideTip);
 
 /* ---------- AÇÕES ---------- */
 board.addEventListener('click',e=>{
   const ch=e.target.closest('[data-card]');
-  if(ch){ui.sel=ch.dataset.card===ui.sel?null:ch.dataset.card;ui.open.journey=true;render();return;}
+  if(ch){ui.flow=null;ui.sel=ch.dataset.card===ui.sel?null:ch.dataset.card;ui.open.journey=true;render();return;}
   const st=e.target.closest('[data-phase]');
-  if(st){const same=ui.pin&&ui.pin.k==='stage'&&ui.pin.lane===st.dataset.lane&&ui.pin.id===st.dataset.phase;ui.pin=same?null:{k:'stage',lane:st.dataset.lane,id:st.dataset.phase};if(!same)ui.open.detail=true;render();return;}
+  if(st){const same=ui.pin&&ui.pin.k==='stage'&&ui.pin.lane===st.dataset.lane&&ui.pin.id===st.dataset.phase;ui.pin=same?null:{k:'stage',lane:st.dataset.lane,id:st.dataset.phase};ui.flow=(same||st.dataset.exit)?null:{lane:st.dataset.lane,id:st.dataset.phase};if(!same)ui.open.detail=true;render();return;}
   const lh=e.target.closest('[data-lanehead]');
   if(lh){const same=ui.pin&&ui.pin.k==='lane'&&ui.pin.lane===lh.dataset.lanehead;ui.pin=same?null:{k:'lane',lane:lh.dataset.lanehead};if(!same)ui.open.detail=true;render();}
 });
 document.querySelector('aside.side').addEventListener('click',e=>{const t=e.target.closest('[data-tg]');if(!t)return;const k=t.dataset.tg;ui.open[k]=!ui.open[k];saveOpen();if(k==='detail'||k==='journey')applyPanels();else renderJourney();});
-$('detail').addEventListener('click',e=>{if(e.target.id==='unpin'){ui.pin=null;render();}});
+$('detail').addEventListener('click',e=>{if(e.target.id==='unpin'){ui.pin=null;ui.flow=null;render();}});
 $('journey').addEventListener('click',e=>{
   const pk=e.target.closest('[data-pick]');
   if(pk){ui.sel=pk.dataset.pick;render();return;}
@@ -709,7 +797,7 @@ function setVer(m){
   render();}
 $('prpad').addEventListener('click',()=>setVer('pad'));
 $('prcre').addEventListener('click',()=>setVer('cre'));
-$('reset').addEventListener('click',()=>{cards=JSON.parse(JSON.stringify(CARDS0));ui.prob='pad';ui.sol='pad';$('prpad').setAttribute('aria-pressed',true);$('prcre').setAttribute('aria-pressed',false);ui.sel='HU-01';ui.pin=null;render();});
+$('reset').addEventListener('click',()=>{cards=JSON.parse(JSON.stringify(CARDS0));ui.prob='pad';ui.sol='pad';$('prpad').setAttribute('aria-pressed',true);$('prcre').setAttribute('aria-pressed',false);ui.sel='HU-01';ui.pin=null;ui.flow=null;render();});
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(drawLinks,80);});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawLinks);
 render();
