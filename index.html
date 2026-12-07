@@ -182,12 +182,20 @@ aside.side .pb{max-height:34vh;overflow-y:auto;padding-right:4px}
 .trail li.fut{color:var(--muted)}
 .trail small{display:block;font-weight:500;color:var(--muted);font-size:11.5px}
 .roll{font-size:12.5px;background:var(--soft);border-radius:6px;padding:6px 9px;margin:0 0 10px}
-body.flowon .wrap{padding-bottom:190px}
+body.flowon .wrap{padding-bottom:280px}
 .flowing .stage:not(.fx){opacity:.5}
 .stage.flow-dst{scroll-margin-bottom:200px}
 .stage.flow-src{background:color-mix(in srgb,var(--c) 55%,var(--surface))}
 .stage.flow-dst{background:var(--c);color:var(--on)}
 .stage.flow-next{background:color-mix(in srgb,var(--c) 38%,var(--surface))}
+.stage{position:relative}
+.stage.seg-start::before,.stage.seg-end::before{position:absolute;top:5px;left:50%;transform:translateX(-50%);font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:1px 6px;border-radius:99px;background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.stage.seg-start::before{content:'início'}
+.stage.seg-end::before{content:'fim'}
+.stage.seg-start.seg-end::before{content:'início'}
+#flowbar .fb-seq{margin-top:8px}
+#flowbar .fb-seq .fb-lv{opacity:.65}
+#flowbar .fb-seq .fb-lv.on{opacity:1}
 .glabel.wh{background:var(--c);color:#fff}
 .stage.blk,.stage.blk.cur,.stage.blk.flow-dst{color:#000}
 .stage.flow-range{background:color-mix(in srgb,var(--c) 24%,var(--surface))}
@@ -524,7 +532,7 @@ function flowOf(lane,id){
   const parts=[];
   if(lane==='op'){
     const key=Object.keys(OPSEG).find(k=>OPSEG[k].includes(id));
-    if(key){F.range=OPSEG[key].filter(i=>phs.some(p=>p.id===i));
+    if(key){F.seg=key;F.range=OPSEG[key].filter(i=>phs.some(p=>p.id===i));
       if(key==='ref')parts.push(`Refinamento: inicia em ${B('Backlog')} e percorre as etapas de refinamento até ${B('Planejamento de testes')}.`);
       if(key==='aba')parts.push(`Abastecimento: inicia em ${B(findPhase('op','abast').states[0].name)}.`);
       if(key==='dev')parts.push(`Desenvolvimento: percorre as etapas de ${B('Desenvolvimento')} até ${B('Concluído')}.`);}}
@@ -550,7 +558,10 @@ function flowIsFx(F,lk,pid){
   if(F.lane===lk&&F.src.includes(pid))c.push('flow-src');
   if(F.dst.some(d=>d.lane===lk&&d.ids.includes(pid)))c.push('flow-dst');
   if(F.lane===lk&&F.next&&F.next.includes(pid))c.push('flow-next');
-  if(F.lane===lk&&F.range.includes(pid)&&!c.length)c.push('flow-range');
+  if(F.lane===lk&&F.range.includes(pid)){
+    if(!c.length)c.push('flow-range');
+    if(F.range[0]===pid)c.push('seg-start');
+    if(F.range.length>1&&F.range[F.range.length-1]===pid)c.push('seg-end');}
   return c.length?c.join(' ')+' fx':'';}
 function renderFlowBar(F){
   const el=$('flowbar');
@@ -560,7 +571,9 @@ function renderFlowBar(F){
     const entry=i===0?phasesOf('est')[0].name:phName(...LINKS[i-1].b);
     const adv=i<3?`Avança em: ${esc(phName(...LINKS[i].a))}`:'Segue até: Concluído';
     return `<div class="fb-lv${F.lane===lk?' on':''}" style="--c:var(--${lk})"><b>${esc(LV[lk])}</b>${i===0?'Começa em':'Recebe em'}: ${esc(entry)}<br>${adv}</div>`;}).join('<span class="fb-ar" aria-hidden="true">▸</span>');
-  el.innerHTML=`<div class="fb-top"><div class="fb-msg"><div class="fb-k">${esc(LV[F.lane])} · ${esc(phName(F.lane,F.id))}</div>${F.msg}</div><button type="button" class="fb-back" id="flowback">Voltar à visão geral</button></div><div class="fb-strip">${lv}</div>`;
+  const SEQ=[['ref','Refinamento','Inicia em Backlog e percorre as etapas de refinamento até Planejamento de testes.'],['aba','Abastecimento',`Inicia em ${(findPhase('op','abast')||{states:[{name:'Aguardando Abastecimento'}]}).states[0].name}.`],['dev','Desenvolvimento','Percorre as etapas de Desenvolvimento até Concluído.']];
+  const seq=F.lane==='op'?`<div class="fb-k" style="margin-top:10px">Sequência de trabalho no Operacional</div><div class="fb-strip fb-seq">${SEQ.map(([k,n,t])=>`<div class="fb-lv${F.seg===k?' on':''}" style="--c:var(--op)"><b>${n}</b>${esc(t)}</div>`).join('<span class="fb-ar" aria-hidden="true">▸</span>')}</div>`:'';
+  el.innerHTML=`<div class="fb-top"><div class="fb-msg"><div class="fb-k">${esc(LV[F.lane])} · ${esc(phName(F.lane,F.id))}</div>${F.msg}</div><button type="button" class="fb-back" id="flowback">Voltar à visão geral</button></div><div class="fb-strip">${lv}</div>${seq}`;
   el.hidden=false;
   const d=document.querySelector('.stage.flow-dst');if(d&&d.scrollIntoView)d.scrollIntoView({block:'nearest',behavior:'smooth'});}
 /* ---------- BOARD ---------- */
