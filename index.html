@@ -188,6 +188,8 @@ body.flowon .wrap{padding-bottom:190px}
 .stage.flow-src{background:color-mix(in srgb,var(--c) 55%,var(--surface))}
 .stage.flow-dst{background:var(--c);color:var(--on)}
 .stage.flow-next{background:color-mix(in srgb,var(--c) 38%,var(--surface))}
+.glabel.wh{background:var(--c);color:#fff}
+.stage.blk,.stage.blk.cur,.stage.blk.flow-dst{color:#000}
 .stage.flow-range{background:color-mix(in srgb,var(--c) 24%,var(--surface))}
 #flowbar{position:fixed;z-index:40;left:50%;bottom:14px;transform:translateX(-50%);width:min(1100px,calc(100vw - 24px));background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 16px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:13px}
 #flowbar[hidden]{display:none}
@@ -248,7 +250,7 @@ footer ul{margin:4px 0 0;padding-left:18px}
     <ul>
       <li>Os nomes das etapas de Problema e de Solução seguem o texto de política; a figura oficial usa rótulos resumidos (por exemplo, Pool de Ideias corresponde a Ideia).</li>
       <li>Os vínculos entre níveis são: Iniciativa em atendimento desdobra Problemas; Concepção da Solução gera Hipóteses de Solução; Refinamento quebra a Feature em itens operacionais. O retorno é o inverso: itens concluídos consolidam a Solução, a Solução concluída alimenta a Validação do Problema e o Problema concluído consolida a Iniciativa.</li>
-      <li>Estratégico: as etapas são as colunas do board, agrupadas pelo status da Iniciativa no Work Item, com o racional enviado. Objetivo, entrada e saída por etapa não foram fornecidos. O status de Em Análise chegou truncado ("MAKE OR BUY ("). Os vínculos com Problemas partem da faixa Em Atendimento (etapas Em Atendimento, Em Andamento 25, 50 e 95), conforme definido pelo usuário. No Estratégico, as colunas Aguardando Priorização e Priorizado do mapeamento recebido aparecem com os nomes Priorizado e Em Atendimento, a pedido do usuário.</li>
+      <li>Estratégico: as etapas são as colunas do board, agrupadas pelo status da Iniciativa no Work Item, com o racional enviado. Objetivo, entrada e saída por etapa não foram fornecidos. O status de Em Análise chegou truncado ("MAKE OR BUY ("). Os vínculos com Problemas partem da faixa Em Andamento, cujo status no Work Item é Em Atendimento (etapas Em Atendimento, Em Andamento 25, 50 e 95), conforme definido pelo usuário. No Estratégico, as colunas Aguardando Priorização e Priorizado do mapeamento recebido aparecem com os nomes Priorizado e Em Atendimento, a pedido do usuário.</li>
       <li>Problema: a Org única tem as 8 colunas do Kanban, com as faixas de status da Solicitação do mapeamento recebido (o asterisco veio da figura, sem explicação). O fluxo Crediamigo de 16 etapas fica na alternância ao lado; nele o status só está mapeado para Ideia, Entendimento e Concluído. O status da Solicitação da Solução não foi fornecido. Os vínculos com Solução partem de Em Exploração no Kanban padrão e de Concepção da solução no fluxo Crediamigo.</li>
       <li>Solução: a Org única usa as colunas enviadas, agrupadas em Ideia, Prototipação, Viabilidade Técnica, Refinamento, Em Andamento e Validação da Solução. Para Aguardando e Em Validação de Negócio não foi fornecida política. O indicador 0/5 que acompanha cada coluna não foi explicado e não foi incluído. A versão Crediamigo (alternada pelo mesmo botão dos dois níveis) mantém o fluxo da política enviada anteriormente e reaproveita os mesmos cabeçalhos de faixa (inferência minha, para manter o layout igual).</li>
       <li>Operacional: o fluxo segue a política enviada, em 16 etapas agrupadas em Upstream, Abastecimento, Downstream, Homologação do negócio, Segurança, Produção e Terminais. Correspondência com a figura: Priorizado = Abastecimento, Em Code Review = Revisão de código, Em teste = Execução de testes, Publicar em HML = Deploy em homologação, Aceite PO = Homologação, Publicar em produção = Deploy em produção. Ao clicar numa etapa, a regra de Abastecimento citada como "Aguardando Solicitação" foi aplicada à etapa existente Aguardando Abastecimento, porque a primeira não consta da política.</li>
@@ -577,12 +579,13 @@ function render(){
     h+=`<section class="lane" data-lane="${lk}"><div class="lane-head"><button type="button" class="lane-chip" data-lanehead="${lk}" style="--c:var(--${lk})"><i></i>${esc(L.name)} <small>${esc(L.sub)}</small></button><span class="lane-hint">${esc(hint)}</span></div><div class="track">`;
     const hasLbl=phs.some(p=>p.grp);let curGrp=null;
     phs.forEach((p,i)=>{
-      if(p.grp!==curGrp||i===0){ if(i>0)h+='</div></div>'; curGrp=p.grp; h+=`<div class="grp"><div class="glabel${p.grp===UNM?' unm':''}${p.grp?'':' empty'}" style="--c:var(--${lk})">${esc(p.grp||'')}</div><div class="gtrack">`; }
+      if(p.grp!==curGrp||i===0){ if(i>0)h+='</div></div>'; curGrp=p.grp; h+=`<div class="grp"><div class="glabel${p.grp===UNM?' unm':''}${p.grp?'':' empty'}${lk==='est'&&p.grp==='Em Atendimento'?' wh':''}" style="--c:var(--${lk})">${esc(lk==='est'&&p.grp==='Em Atendimento'?'Em Andamento':(p.grp||''))}</div><div class="gtrack">`; }
       const cs=cards.filter(c=>c.lane===lk&&visible(c)&&c.phase===p.id);
       let cls='stage';
       if(shade){cls+=i<si?' done':i===si?' cur':'';}
       if(p.optional)cls+=' opt';
       if(p.extra)cls+=' ext';
+      if(lk==='est'&&p.id==='a50')cls+=' blk';
       if(!phApplies(lk,p))cls+=' na';
       if(ui.pin&&ui.pin.k==='stage'&&ui.pin.lane===lk&&ui.pin.id===p.id)cls+=' pinned';
       {const fx=flowIsFx(F,lk,p.id);if(fx)cls+=' '+fx;}
