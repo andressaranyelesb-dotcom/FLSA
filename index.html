@@ -228,8 +228,8 @@ footer ul{margin:4px 0 0;padding-left:18px}
     <b>Premissas de leitura</b>
     <ul>
       <li>Os nomes das etapas de Problema e de Solução seguem o texto de política; a figura oficial usa rótulos resumidos (por exemplo, Pool de Ideias corresponde a Ideia).</li>
-      <li>Os vínculos entre níveis são: Iniciativa priorizada desdobra Problemas; Concepção da Solução gera Hipóteses de Solução; Refinamento quebra a Feature em itens operacionais. O retorno é o inverso: itens concluídos consolidam a Solução, a Solução concluída alimenta a Validação do Problema e o Problema concluído consolida a Iniciativa.</li>
-      <li>Estratégico: as etapas são as colunas do board, agrupadas pelo status da Iniciativa no Work Item, com o racional enviado. Objetivo, entrada e saída por etapa não foram fornecidos. O status de Em Análise chegou truncado ("MAKE OR BUY ("). Os vínculos com Problemas partem de Priorizado, conforme definido pelo usuário. O retorno consolida em Em Andamento 25 (premissa minha).</li>
+      <li>Os vínculos entre níveis são: Iniciativa em andamento desdobra Problemas; Concepção da Solução gera Hipóteses de Solução; Refinamento quebra a Feature em itens operacionais. O retorno é o inverso: itens concluídos consolidam a Solução, a Solução concluída alimenta a Validação do Problema e o Problema concluído consolida a Iniciativa.</li>
+      <li>Estratégico: as etapas são as colunas do board, agrupadas pelo status da Iniciativa no Work Item, com o racional enviado. Objetivo, entrada e saída por etapa não foram fornecidos. O status de Em Análise chegou truncado ("MAKE OR BUY ("). Os vínculos com Problemas partem de Em Andamento 25, conforme definido pelo usuário. No Estratégico, as colunas Aguardando Priorização e Priorizado do mapeamento recebido aparecem com os nomes Priorizado e Em Atendimento, a pedido do usuário.</li>
       <li>Problema: a Org única tem as 8 colunas do Kanban, com as faixas de status da Solicitação do mapeamento recebido (o asterisco veio da figura, sem explicação). O fluxo Crediamigo de 16 etapas fica na alternância ao lado; nele o status só está mapeado para Ideia, Entendimento e Concluído. O status da Solicitação da Solução não foi fornecido. Os vínculos com Solução partem de Em Exploração no Kanban padrão e de Concepção da solução no fluxo Crediamigo.</li>
       <li>Solução: a Org única usa as colunas enviadas, agrupadas em Ideia, Prototipação, Viabilidade Técnica, Refinamento, Em Andamento e Validação da Solução. Para Aguardando e Em Validação de Negócio não foi fornecida política. O indicador 0/5 que acompanha cada coluna não foi explicado e não foi incluído. A versão Crediamigo (alternada pelo mesmo botão dos dois níveis) mantém o fluxo da política enviada anteriormente e reaproveita os mesmos cabeçalhos de faixa (inferência minha, para manter o layout igual).</li>
       <li>Operacional: o fluxo segue a política enviada, em 16 etapas agrupadas em Upstream, Abastecimento, Downstream, Homologação do negócio, Segurança, Produção e Terminais. Correspondência com a figura: Priorizado = Abastecimento, Em Code Review = Revisão de código, Em teste = Execução de testes, Publicar em HML = Deploy em homologação, Aceite PO = Homologação, Publicar em produção = Deploy em produção.</li>
@@ -299,8 +299,8 @@ const ESTP=[
  {id:'ideia',name:'Ideia',grp:'Novo',states:[ee(`Ideia`,`Novo`,`Entrada inicial da demanda no funil estratégico, ainda sem triagem ou revisão formal.`)]},
  {id:'aguan',name:'Aguardando Análise',grp:'Em Revisão',states:[ee(`Aguardando Análise`,`Em Revisão`,`A iniciativa já foi submetida e passa pela validação inicial de escopo, completude e aderência.`)]},
  {id:'analise',name:'Em Análise',grp:'Em Aprovação',note:`O texto recebido para o status desta etapa termina em "MAKE OR BUY (" e parece incompleto. Mantive como veio.`,states:[ee(`Em Análise`,`Em Aprovação -> MAKE OR BUY (`,`Detalhamento técnico/negocial e avaliação de viabilidade antes da decisão executiva.`)]},
- {id:'aguprio',name:'Aguardando Priorização',grp:'Aguardando Atendimento',states:[ee(`Aguardando Priorização`,`Aguardando Atendimento`,`Análise concluída; aguarda deliberação do comitê/sponsor para aprovação e priorização estratégica.`)]},
- {id:'prior',name:'Priorizado',grp:'Em Atendimento',states:[ee(`Priorizado`,`Em Atendimento`,`Iniciativa aprovada e priorizada, passando pela definição de estratégia de execução (interna vs. contratação) ou entrando na fila de execução.`)]},
+ {id:'aguprio',name:'Priorizado',grp:'Aguardando Atendimento',states:[ee(`Priorizado`,`Aguardando Atendimento`,`Análise concluída; aguarda deliberação do comitê/sponsor para aprovação e priorização estratégica.`)]},
+ {id:'prior',name:'Em Atendimento',grp:'Em Atendimento',states:[ee(`Em Atendimento`,`Em Atendimento`,`Iniciativa aprovada e priorizada, passando pela definição de estratégia de execução (interna vs. contratação) ou entrando na fila de execução.`)]},
  {id:'a25',name:'Em Andamento 25',grp:'Em Atendimento',states:[ee(`Em Andamento 25`,`Em Atendimento`,`Execução iniciada (fase inicial de discovery, estruturação e primeiros entregáveis — até 25%).`)]},
  {id:'a50',name:'Em Andamento 50',grp:'Em Atendimento',states:[ee(`Em Andamento 50`,`Em Atendimento`,`Execução em curso intermediário (construção e entregas parciais consolidadas — ~50%).`)]},
  {id:'a95',name:'Em Andamento 95',grp:'Em Atendimento',states:[ee(`Em Andamento 95`,`Em Atendimento`,`Reta final de execução, homologação e preparação para encerramento (~95%).`)]},
@@ -422,7 +422,7 @@ const GS={ideia:'Ideia',espec:'Ideia',proto:'Prototipação',vtec:'Viabilidade T
 LANES.sol.phases.forEach(p=>{p.grp=GS[p.id];});
 const ORDER=['est','prob','sol','op'];
 const LINKS=[
- {a:['est','prior'],b:['prob','entend']},
+ {a:['est','a25'],b:['prob','entend']},
  {a:['prob','concep'],b:['sol','ideia']},
  {a:['sol','refin'],b:['op','backlog']}];
 const RETURNS=[
