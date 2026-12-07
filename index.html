@@ -466,12 +466,11 @@ const RETURNS=[
 
 const TYPE={est:'Iniciativa',prob:'Problema',sol:'Hipótese de Solução',op:'Item'};
 const CARDS0=[
- {id:'PRB-03',lane:'prob',title:'Problema 3',type:'Problema ou Oportunidade',phase:'entend',sub:0,alt:{phase:'entend',sub:0},parent:null},
- {id:'SOL-02',lane:'sol',title:'Hipótese de Solução 2',type:'Hipótese de Solução',phase:'refin',sub:0,alt:{phase:'refin',sub:1},parent:null}
+ {id:'PRB-03',lane:'prob',title:'Problema 3',type:'Problema ou Oportunidade',phase:'entend',sub:0,alt:{phase:'entend',sub:0},parent:null}
 ];
 
 /* ---------- ESTADO ---------- */
-const ui={sol:'pad',open:{detail:false,journey:true,hier:false,trail:false},prob:'pad',op:'pol',sel:'SOL-02',pin:null,tipo:''};
+const ui={sol:'pad',open:{detail:false,journey:true,hier:false,trail:false},prob:'pad',op:'pol',sel:'PRB-03',pin:null,tipo:''};
 let cards=JSON.parse(JSON.stringify(CARDS0));
 try{const o=JSON.parse(localStorage.getItem('fluxo-open')||'null');if(o)Object.assign(ui.open,o);}catch(e){}
 const saveOpen=()=>{try{localStorage.setItem('fluxo-open',JSON.stringify(ui.open));}catch(e){}};
@@ -816,7 +815,7 @@ function setVer(m){
   render();}
 $('prpad').addEventListener('click',()=>setVer('pad'));
 $('prcre').addEventListener('click',()=>setVer('cre'));
-$('reset').addEventListener('click',()=>{cards=JSON.parse(JSON.stringify(CARDS0));ui.prob='pad';ui.sol='pad';$('prpad').setAttribute('aria-pressed',true);$('prcre').setAttribute('aria-pressed',false);ui.sel='SOL-02';ui.pin=null;ui.flow=null;render();});
+$('reset').addEventListener('click',()=>{cards=JSON.parse(JSON.stringify(CARDS0));ui.prob='pad';ui.sol='pad';$('prpad').setAttribute('aria-pressed',true);$('prcre').setAttribute('aria-pressed',false);ui.sel='PRB-03';ui.pin=null;ui.flow=null;render();});
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(drawLinks,80);});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawLinks);
 render();
