@@ -649,11 +649,22 @@ function drawLinks(){
     const ea=ph(...a),eb=ph(...b);if(!ea||!eb)return;
     const p1=anchor(ea,'top'),p2=anchor(eb,'bottom');
     out+=curve(p1.x+7,p1.y,p2.x+7,p2.y,`stroke="var(--ret)" stroke-width="2" stroke-dasharray="6 4" opacity="${base}"`);});
+  const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const dD=(x1,y1,x2,y2)=>{const ym=(y1+y2)/2;return `M${x1},${y1} C${x1},${ym} ${x2},${ym} ${x2},${y2}`;};
+  const dot=(d,col)=>reduce?'':`<circle r="5.5" fill="${col}" stroke="var(--surface)" stroke-width="1.5"><animateMotion dur="1.8s" repeatCount="indefinite" path="${d}"/></circle>`;
+  const hArrow=(ea,eb,col)=>{const b=$('board').getBoundingClientRect(),ra=ea.getBoundingClientRect(),rb=eb.getBoundingClientRect();
+    const y=ra.bottom-b.top+7,x1=ra.left+ra.width/2-b.left,x2=rb.left+rb.width/2-b.left;if(x2-x1<8)return '';
+    const d=`M${x1},${y} L${x2},${y}`;
+    return `<path d="${d}" stroke="${col}" stroke-width="3.5" stroke-linecap="round" fill="none"/><path d="M${x2-9},${y-5.5} L${x2+3},${y} L${x2-9},${y+5.5} Z" fill="${col}"/><circle cx="${x1}" cy="${y}" r="4" fill="${col}"/>`+(reduce?'':`<circle r="5.5" fill="${col}" stroke="var(--surface)" stroke-width="1.5"><animateMotion dur="1.6s" repeatCount="indefinite" path="${d}"/></circle>`);};
+  if(F){
+    const el=(l,i)=>document.querySelector(`.stage[data-lane="${l}"][data-phase="${i}"]`);
+    if(F.lane==='op'&&F.range.length>1){const a=el('op',F.range[0]),z=el('op',F.range[F.range.length-1]);if(a&&z)out+=hArrow(a,z,'var(--op)');}
+    else if(F.next){const a=el(F.lane,F.id),z=el(F.lane,F.next[0]);if(a&&z)out+=hArrow(a,z,`var(--${F.lane})`);}}
   if(F)F.links.forEach(({l,dash})=>{
     const ea=ph(...l.a),eb=ph(...l.b);if(!ea||!eb)return;
     const col=`var(--${l.a[0]})`;
-    if(!dash){const o=l.dx===undefined?-7:l.dx;const p1=anchor(ea,'bottom'),p2=anchor(eb,'top');out+=curve(p1.x+o,p1.y,p2.x+o,p2.y,`stroke="${col}" stroke-width="4" opacity="1"`);}
-    else{const p1=anchor(ea,'top'),p2=anchor(eb,'bottom');out+=curve(p1.x+7,p1.y,p2.x+7,p2.y,`stroke="var(--ret)" stroke-width="4" stroke-dasharray="7 5" opacity="1"`);}});
+    if(!dash){const o=l.dx===undefined?-7:l.dx;const p1=anchor(ea,'bottom'),p2=anchor(eb,'top');out+=curve(p1.x+o,p1.y,p2.x+o,p2.y,`stroke="${col}" stroke-width="4" opacity="1"`)+dot(dD(p1.x+o,p1.y,p2.x+o,p2.y),col);}
+    else{const p1=anchor(ea,'top'),p2=anchor(eb,'bottom');out+=curve(p1.x+7,p1.y,p2.x+7,p2.y,`stroke="var(--ret)" stroke-width="4" stroke-dasharray="7 5" opacity="1"`)+dot(dD(p1.x+7,p1.y,p2.x+7,p2.y),'var(--ret)');}});
   svg.innerHTML=out;
 }
 
