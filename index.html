@@ -661,8 +661,7 @@ function drawLinks(){
     return `<path d="${d}" stroke="${col}" stroke-width="3.5" stroke-linecap="round" fill="none"/><path d="M${x2-9},${y-5.5} L${x2+3},${y} L${x2-9},${y+5.5} Z" fill="${col}"/><circle cx="${x1}" cy="${y}" r="4" fill="${col}"/>`+(reduce?'':`<circle r="5.5" fill="${col}" stroke="var(--surface)" stroke-width="1.5"><animateMotion dur="1.6s" repeatCount="indefinite" path="${d}"/></circle>`);};
   if(F){
     const el=(l,i)=>document.querySelector(`.stage[data-lane="${l}"][data-phase="${i}"]`);
-    if(F.lane==='op'&&F.range.length>1){const a=el('op',F.range[0]),z=el('op',F.range[F.range.length-1]);if(a&&z)out+=hArrow(a,z,'var(--op)');}
-    else if(F.next){const a=el(F.lane,F.id),z=el(F.lane,F.next[0]);if(a&&z)out+=hArrow(a,z,`var(--${F.lane})`);}}
+  }
   if(F)F.links.forEach(({l,dash})=>{
     const ea=ph(...l.a),eb=ph(...l.b);if(!ea||!eb)return;
     const col=`var(--${l.a[0]})`;
