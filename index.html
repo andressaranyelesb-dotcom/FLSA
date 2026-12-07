@@ -536,6 +536,9 @@ function flowOf(lane,id){
       if(key==='dev')parts.push(`Desenvolvimento: percorre as etapas de ${B('Desenvolvimento')} até ${B('Concluído')}.`);}}
   if(rc){F.links.push({l:rc,dash:false});F.dst.push({lane:rc.a[0],ids:srcIds(rc.a)});F.kind='recv';
     parts.unshift(`Esta etapa recebe o trabalho do nível ${B(LV[rc.a[0]])}, que o inicia ao chegar em ${B(phName(...rc.a))}.`);}
+  if(lane==='op'&&F.seg){const l2=LINKS.find(l=>l.b[0]==='op'&&l.b[1]===OPSEG[F.seg][0]);
+    if(l2&&!F.links.some(x=>x.l===l2)){F.links.push({l:l2,dash:false});F.dst.push({lane:l2.a[0],ids:srcIds(l2.a)});
+      parts.unshift(`O trabalho chega a este trecho vindo do nível ${B(LV[l2.a[0]])}, que o inicia ao chegar em ${B(phName(...l2.a))}.`);}}
   if(dn){F.kind='down';F.src=srcIds(dn.a);
     dns.forEach(d=>{F.links.push({l:d,dash:false});F.dst.push({lane:d.b[0],ids:[rid(d.b[0],d.b[1])]});
       parts.push(`Ao chegar em ${B(phName(...d.a))} no nível ${B(LV[lane])}, o trabalho <b>desce</b>: inicia no nível ${B(LV[d.b[0]])}, na etapa ${B(phName(...d.b))}.`);});}
