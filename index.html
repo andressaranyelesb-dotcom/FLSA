@@ -183,6 +183,17 @@ aside.side .pb{max-height:34vh;overflow-y:auto;padding-right:4px}
 .trail li.fut{color:var(--muted)}
 .trail small{display:block;font-weight:500;color:var(--muted);font-size:11.5px}
 .roll{font-size:12.5px;background:var(--soft);border-radius:6px;padding:6px 9px;margin:0 0 10px}
+.tabs{display:flex;gap:6px;margin:0 0 10px;border-bottom:1px solid var(--line)}
+.tab{border:1px solid var(--line);border-bottom:none;background:var(--soft);color:var(--muted);padding:8px 14px;border-radius:8px 8px 0 0;font-weight:600;font-size:13px;margin-bottom:-1px}
+.tab[aria-selected="true"]{background:var(--surface);color:var(--ink);border-bottom:1px solid var(--surface)}
+#criar{margin:0 0 12px;padding:14px 16px}
+#criar[hidden]{display:none}
+#criar h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+#criar form{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+#criar label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:600}
+#criar select,#criar input{font:inherit;font-size:13px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 9px;min-width:150px}
+#criar input[type=text]{min-width:220px}
+#criar .cn-note{flex-basis:100%;font-size:12px;color:var(--muted);margin:2px 0 0}
 body.flowon .wrap{padding-bottom:280px}
 .flowing .stage:not(.fx){opacity:.5}
 .stage.flow-dst{scroll-margin-bottom:200px}
@@ -235,6 +246,11 @@ footer ul{margin:4px 0 0;padding-left:18px}
     </div>
   </header>
 
+  <nav class="tabs" role="tablist" aria-label="Visões da página">
+    <button type="button" class="tab" role="tab" id="tab-fluxo" data-tab="fluxo" aria-selected="true">Fluxo</button>
+    <button type="button" class="tab" role="tab" id="tab-fixo" data-tab="fixo" aria-selected="false">Exemplo fixo</button>
+    <button type="button" class="tab" role="tab" id="tab-meu" data-tab="meu" aria-selected="false">Meu espaço</button>
+  </nav>
   <div class="legend" aria-label="Legenda">
     <span><i class="sw done"></i> percorrida</span>
     <span><i class="sw cur"></i> etapa atual do card</span>
@@ -243,7 +259,8 @@ footer ul{margin:4px 0 0;padding-left:18px}
     <span><i class="ln"></i> desdobra no nível abaixo</span>
     <span><i class="ln d"></i> andamento consolida no nível acima</span>
   </div>
-  <p class="notice"><b>Cards de exemplo (dados fictícios).</b> Servem para demonstrar a leitura. Substitua pelos itens reais do Azure DevOps.</p>
+  <p class="notice" id="notice"><b>Cards de exemplo (dados fictícios).</b> Servem para demonstrar a leitura. Substitua pelos itens reais do Azure DevOps.</p>
+  <section class="panel" id="criar" hidden aria-label="Criar cards de exemplo"></section>
 
   <div class="layout">
     <div class="boardbox"><div class="board" id="board"></div></div>
@@ -470,7 +487,7 @@ const CARDS0=[
 ];
 
 /* ---------- ESTADO ---------- */
-const ui={sol:'pad',open:{detail:false,journey:true,hier:false,trail:false},prob:'pad',op:'pol',sel:'PRB-03',pin:null,tipo:''};
+const ui={tab:'fluxo',sol:'pad',open:{detail:false,journey:true,hier:false,trail:false},prob:'pad',op:'pol',sel:'PRB-03',pin:null,tipo:''};
 let cards=JSON.parse(JSON.stringify(CARDS0));
 try{const o=JSON.parse(localStorage.getItem('fluxo-open')||'null');if(o)Object.assign(ui.open,o);}catch(e){}
 const saveOpen=()=>{try{localStorage.setItem('fluxo-open',JSON.stringify(ui.open));}catch(e){}};
@@ -737,7 +754,7 @@ function renderJourney(){
   const steps=stepsOf(c.lane),i=stepIdx(c);
   $('t-journey').textContent='Jornada do card · '+c.id;
   let h=`<h3><span class="dot" style="background:var(--${c.lane})"></span><span style="font-family:var(--mono);font-weight:500">${esc(c.id)}</span> ${esc(c.title)}<span class="bdg">${esc(c.type)}</span><span class="bdg ex">exemplo</span></h3>`;
-  h+=`<div class="btns"><button type="button" class="btn" id="back" ${i<=0?'disabled':''}>◀ Voltar etapa</button><button type="button" class="btn pri" id="next" ${i>=steps.length-1?'disabled':''}>Avançar etapa ▶</button></div>`;
+  h+=`<div class="btns">${ui.tab==='meu'?'<button type="button" class="btn" id="delcard" style="margin-left:auto">Excluir card</button>':''}<button type="button" class="btn" id="back" ${i<=0?'disabled':''}>◀ Voltar etapa</button><button type="button" class="btn pri" id="next" ${i>=steps.length-1?'disabled':''}>Avançar etapa ▶</button></div>`;
   const ks=kids(c.id);
   if(ks.length){const done=ks.filter(k=>k.phase==='concl').length;h+=`<div class="roll"><b>${done} de ${ks.length}</b> itens vinculados concluídos (${esc(LANES[ks[0].lane].name==='Tático'?(ks[0].lane==='prob'?'Problemas':'Hipóteses de Solução'):'itens operacionais')}).</div>`;}
   h+=`<div class="sec${ui.open.hier?'':' closed'}"><button type="button" class="sh" data-tg="hier" aria-expanded="${!!ui.open.hier}"><span>Posição em cada nível</span><i class="car"></i></button><div class="sb"><ul class="hier">`;
@@ -803,6 +820,7 @@ $('journey').addEventListener('click',e=>{
   if(pk){ui.sel=pk.dataset.pick;render();return;}
   const c=ui.sel&&cardById(ui.sel);if(!c)return;
   const move=d=>{const s=stepsOf(c.lane),i=stepIdx(c),n=s[i+d];if(n){c.phase=n.p;c.sub=n.s;render();}};
+  if(e.target.id==='delcard'){cards=cards.filter(x=>x.id!==c.id);cards.forEach(x=>{if(x.parent===c.id)x.parent=null;});ui.sel=cards.length?cards[0].id:null;render();return;}
   if(e.target.id==='next')move(1);
   if(e.target.id==='back')move(-1);
 });
@@ -815,7 +833,94 @@ function setVer(m){
   render();}
 $('prpad').addEventListener('click',()=>setVer('pad'));
 $('prcre').addEventListener('click',()=>setVer('cre'));
-$('reset').addEventListener('click',()=>{cards=JSON.parse(JSON.stringify(CARDS0));ui.prob='pad';ui.sol='pad';$('prpad').setAttribute('aria-pressed',true);$('prcre').setAttribute('aria-pressed',false);ui.sel='PRB-03';ui.pin=null;ui.flow=null;render();});
+$('reset').addEventListener('click',()=>{cards=JSON.parse(JSON.stringify(ui.tab==='fixo'?FIXO:CARDS0));ui.prob='pad';ui.sol='pad';$('prpad').setAttribute('aria-pressed',true);$('prcre').setAttribute('aria-pressed',false);ui.sel=ui.tab==='fixo'?'HU-01':'PRB-03';ui.pin=null;ui.flow=null;render();});
+/* ---------- ABAS: FLUXO / EXEMPLO FIXO / MEU ESPAÇO ---------- */
+const FIXO=[
+ {id:'INI-01',lane:'est',title:'Iniciativa A',type:'Iniciativa',phase:'a50',sub:0,parent:null},
+ {id:'INI-02',lane:'est',title:'Iniciativa B',type:'Iniciativa',phase:'prior',sub:0,parent:null},
+ {id:'PRB-01',lane:'prob',title:'Problema 1',type:'Problema ou Oportunidade',phase:'expl',sub:0,alt:{phase:'constr',sub:1},parent:'INI-01'},
+ {id:'PRB-02',lane:'prob',title:'Problema 2',type:'Problema ou Oportunidade',phase:'prio',sub:0,alt:{phase:'analise',sub:0},parent:'INI-01'},
+ {id:'PRB-03',lane:'prob',title:'Problema 3',type:'Problema ou Oportunidade',phase:'entend',sub:0,alt:{phase:'entend',sub:0},parent:'INI-01'},
+ {id:'SOL-01',lane:'sol',title:'Hipótese de Solução 1',type:'Hipótese de Solução',phase:'desenv',sub:0,alt:{phase:'desenv',sub:1},parent:'PRB-01'},
+ {id:'SOL-02',lane:'sol',title:'Hipótese de Solução 2',type:'Hipótese de Solução',phase:'refin',sub:0,alt:{phase:'refin',sub:1},parent:'PRB-01'},
+ {id:'HU-01',lane:'op',title:'História de Usuário 1',type:'História de Usuário',phase:'testes',sub:1,parent:'SOL-01'},
+ {id:'HU-02',lane:'op',title:'História de Usuário 2',type:'História de Usuário',phase:'concl',sub:0,parent:'SOL-01'},
+ {id:'IT-01',lane:'op',title:'Item Técnico 1',type:'Item Técnico',phase:'review',sub:1,parent:'SOL-01'}];
+const MEU_KEY='fluxo-meus';
+const clone=o=>JSON.parse(JSON.stringify(o));
+const swapAlt=arr=>arr.filter(c=>(c.lane==='prob'||c.lane==='sol')&&c.alt).forEach(c=>{const a=c.alt;c.alt={phase:c.phase,sub:c.sub};c.phase=a.phase;c.sub=a.sub;});
+function loadMeus(){try{const a=JSON.parse(localStorage.getItem(MEU_KEY)||'[]');return Array.isArray(a)?a.filter(c=>c&&c.id&&ORDER.includes(c.lane)):[];}catch(e){return [];}}
+function saveMeus(){if(ui.tab!=='meu')return;try{const a=clone(cards);if(ui.prob==='cre')swapAlt(a);localStorage.setItem(MEU_KEY,JSON.stringify(a));}catch(e){}}
+const NOTICE={
+ fluxo:'<b>Cards de exemplo (dados fictícios).</b> Servem para demonstrar a leitura. Substitua pelos itens reais do Azure DevOps.',
+ fixo:'<b>Exemplo fixo (dados fictícios).</b> Cadeia completa de Iniciativa, Problemas, Hipóteses de Solução e itens operacionais. Dá para avançar etapas; "Restaurar exemplo" volta ao estado original.',
+ meu:'<b>Meu espaço (dados fictícios).</b> Crie iniciativas, solicitações, features e HUs de exemplo. Ficam salvos só neste navegador e não vão para o Azure DevOps.'};
+function setTab(t){
+  ui.tab=t;ui.pin=null;ui.flow=null;
+  ui.prob='pad';ui.sol='pad';$('prpad').setAttribute('aria-pressed',true);$('prcre').setAttribute('aria-pressed',false);
+  cards=t==='fixo'?clone(FIXO):t==='meu'?loadMeus():clone(CARDS0);
+  ui.sel=cards.length?(t==='fixo'?'HU-01':cards[0].id):null;
+  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
+  $('notice').innerHTML=NOTICE[t];
+  $('reset').hidden=t==='meu';
+  $('criar').hidden=t!=='meu';
+  render();}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab);});
+
+const LANE_OF={est:'Iniciativa',prob:'Solicitação (Problema)',sol:'Feature (Hipótese de Solução)',op:'HU ou item operacional'};
+const OP_TYPES=['História de Usuário','Item Técnico','Atendimento Expresso','Incidente','Kaizen'];
+const cf={tipo:'est',otype:'História de Usuário',title:'',parent:'',stage:'',arm:false};
+const CTYPE={est:'Iniciativa',prob:'Problema ou Oportunidade',sol:'Hipótese de Solução'};
+const PFX=c=>c.lane==='est'?'INI':c.lane==='prob'?'PRB':c.lane==='sol'?'SOL':(c.type==='História de Usuário'?'HU':'IT');
+function nextId(pfx){const n=cards.filter(c=>c.id.startsWith(pfx+'-')).map(c=>parseInt(c.id.slice(pfx.length+1),10)||0);return pfx+'-'+String((n.length?Math.max(...n):0)+1).padStart(2,'0');}
+function listFor(lane,mode){
+  if(lane==='prob'){const ids=mode==='pad'?PAD_IDS:CRE_IDS;return LANES.prob.phases.filter(p=>ids.includes(p.id));}
+  if(lane==='sol')return mode==='pad'?LANES.sol.phasesPad:LANES.sol.phases;
+  return null;}
+function altFor(lane,id){
+  const cur=ui[lane]==='pad'?'pad':'cre',oth=cur==='pad'?'cre':'pad';
+  const a=listFor(lane,cur),b=listFor(lane,oth);if(!a||!b)return null;
+  if(b.some(p=>p.id===id))return {phase:id,sub:0};
+  const i=Math.max(0,a.findIndex(p=>p.id===id)),j=Math.round(i/Math.max(1,a.length-1)*(b.length-1));
+  return {phase:b[j].id,sub:0};}
+function renderCriar(){
+  const el=$('criar');if(ui.tab!=='meu'){el.innerHTML='';return;}
+  const lane=cf.tipo,ix=ORDER.indexOf(lane),phs=phasesOf(lane);
+  if(!phs.some(p=>p.id===cf.stage))cf.stage=phs[0].id;
+  const up=ix>0?cards.filter(c=>c.lane===ORDER[ix-1]):[];
+  if(cf.parent&&!up.some(c=>c.id===cf.parent))cf.parent='';
+  const opt=(v,t,sel)=>`<option value="${esc(v)}"${sel?' selected':''}>${esc(t)}</option>`;
+  let h=`<h2>Criar card de exemplo</h2><form id="cn-form">
+   <label>Tipo<select id="cn-tipo">${ORDER.map(k=>opt(k,LANE_OF[k],k===lane)).join('')}</select></label>`;
+  if(lane==='op')h+=`<label>Tipo de item<select id="cn-otype">${OP_TYPES.map(t=>opt(t,t,t===cf.otype)).join('')}</select></label>`;
+  h+=`<label>Título<input type="text" id="cn-title" maxlength="80" value="${esc(cf.title)}" placeholder="Ex.: Reduzir tempo de aprovação"></label>`;
+  if(ix>0)h+=`<label>Vincular a: ${esc(LANE_OF[ORDER[ix-1]].replace(/ \(.*\)/,''))}<select id="cn-parent">${opt('','Sem vínculo',!cf.parent)}${up.map(c=>opt(c.id,c.id+' · '+c.title,c.id===cf.parent)).join('')}</select></label>`;
+  h+=`<label>Etapa inicial<select id="cn-stage">${phs.map(p=>opt(p.id,p.name,p.id===cf.stage)).join('')}</select></label>
+   <button type="submit" class="btn pri">Criar card</button>
+   <button type="button" class="btn" id="cn-clear"${cards.length?'':' disabled'}>${cf.arm?'Confirmar: apagar todos':'Apagar todos os meus exemplos'}</button>`;
+  h+=`<p class="cn-note">${ix>0&&!up.length?`Ainda não há ${esc(LANE_OF[ORDER[ix-1]])} criado(a). Crie um primeiro para vincular, ou deixe sem vínculo.`:'Cada card só ocupa etapas que já existem na política. Depois de criar, use Avançar etapa na jornada do card.'}</p></form>`;
+  el.innerHTML=h;}
+$('criar').addEventListener('change',e=>{
+  const id=e.target.id;
+  if(id==='cn-tipo'){cf.tipo=e.target.value;cf.parent='';cf.stage='';renderCriar();}
+  else if(id==='cn-otype')cf.otype=e.target.value;
+  else if(id==='cn-parent')cf.parent=e.target.value;
+  else if(id==='cn-stage')cf.stage=e.target.value;});
+$('criar').addEventListener('input',e=>{if(e.target.id==='cn-title')cf.title=e.target.value;});
+$('criar').addEventListener('submit',e=>{
+  e.preventDefault();
+  const lane=cf.tipo,ph=phasesOf(lane).find(p=>p.id===cf.stage)||phasesOf(lane)[0];
+  const type=lane==='op'?cf.otype:CTYPE[lane];
+  const c={lane,type,title:cf.title.trim()||('Novo(a) '+LANE_OF[lane].split(' (')[0].toLowerCase()),phase:ph.id,sub:0,parent:(lane==='est'||!cf.parent)?null:cf.parent};
+  c.id=nextId(PFX(c));
+  const alt=altFor(lane,ph.id);if(alt)c.alt=alt;
+  cards.push(c);cf.title='';cf.arm=false;ui.sel=c.id;ui.flow=null;ui.open.journey=true;render();});
+$('criar').addEventListener('click',e=>{
+  if(e.target.id!=='cn-clear')return;
+  if(!cf.arm){cf.arm=true;renderCriar();return;}
+  cards=[];cf.arm=false;ui.sel=null;ui.flow=null;render();});
+const render0=render;
+render=function(){render0();renderCriar();saveMeus();};
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(drawLinks,80);});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawLinks);
 render();
